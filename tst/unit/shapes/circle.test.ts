@@ -106,6 +106,12 @@ describe('circle', () => {
 
             expect(out).toEqual({ center: [1, 0], radius: 5 });
         });
+
+        it('should contain a radius 0 circle despite rounding', () => {
+            const out = circle.union(circle.create(), { center: [-5, -5], radius: 0.1 }, { center: [-5, -1], radius: 0 });
+
+            expect(circle.containsPoint(out, [-5, -1])).toBe(true);
+        });
     });
 
     describe('containsPoint', () => {

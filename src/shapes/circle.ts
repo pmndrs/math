@@ -133,75 +133,69 @@ export function setFromPoints(out: Circle, points: readonly number[], n: number)
 /**
  * Expands a Circle by the least amount needed to also enclose a point
  * The center moves toward the point. A circle with radius 0 is treated as a single point at its center.
- * NaN coordinates or radii are not supported and give an unspecified result.
+ * NaN or infinite coordinates, and negative radii, are not supported and give an unspecified result.
  * @param out - The output Circle
  * @param circle - The input Circle
  * @param point - The point to include
  * @returns The expanded Circle
  */
 export function expandByPoint(out: Circle, circle: Const<Circle>, point: Const<Vec2>): Circle {
-    const cx = circle.center[0];
-    const cy = circle.center[1];
-    const r = circle.radius;
-    const px = point[0];
-    const py = point[1];
-    const dx = px - cx;
-    const dy = py - cy;
-    const sq = dx * dx + dy * dy;
-    if (sq <= r * r) return copy(out, circle);
-
-    const d = Math.sqrt(sq);
-    const half = (d - r) * 0.5;
-    const t = half / d;
-    const ox = cx + dx * t;
-    const oy = cy + dy * t;
-
-    // rounding in the new center and radius can leave the point just outside.
-    // grow to the point's actual distance, with the same sqrt guard as setFromPoints.
-    const ex = px - ox;
-    const ey = py - oy;
-    const pointSq = ex * ex + ey * ey;
-    let radius = r + half;
-    if (radius * radius < pointSq) {
-        radius = Math.sqrt(pointSq);
-        if (radius * radius < pointSq) radius *= 1 + Number.EPSILON;
-    }
-
-    out.center[0] = ox;
-    out.center[1] = oy;
-    out.radius = radius;
-    return out;
+    const c = circle.center;
+    return enclose(out, c[0], c[1], circle.radius, point[0], point[1], 0);
 }
 
 /**
  * Computes the smallest Circle that encloses two circles
- * NaN coordinates or radii are not supported and give an unspecified result.
+ * NaN or infinite coordinates, and negative radii, are not supported and give an unspecified result.
  * @param out - The output Circle
  * @param circleA - The first Circle
  * @param circleB - The second Circle
  * @returns The union Circle
  */
 export function union(out: Circle, circleA: Const<Circle>, circleB: Const<Circle>): Circle {
-    const ax = circleA.center[0];
-    const ay = circleA.center[1];
-    const ar = circleA.radius;
-    const bx = circleB.center[0];
-    const by = circleB.center[1];
-    const br = circleB.radius;
+    const a = circleA.center;
+    const b = circleB.center;
+    return enclose(out, a[0], a[1], circleA.radius, b[0], b[1], circleB.radius);
+}
+
+function enclose(out: Circle, ax: number, ay: number, ar: number, bx: number, by: number, br: number): Circle {
     const dx = bx - ax;
     const dy = by - ay;
-    const d = Math.sqrt(dx * dx + dy * dy);
+    const sq = dx * dx + dy * dy;
 
     // one circle already encloses the other, this also covers equal centers
-    if (ar >= d + br) return copy(out, circleA);
-    if (br >= d + ar) return copy(out, circleB);
+    const k = ar - br;
+    if (sq <= k * k) {
+        out.center[0] = k >= 0 ? ax : bx;
+        out.center[1] = k >= 0 ? ay : by;
+        out.radius = k >= 0 ? ar : br;
+        return out;
+    }
 
-    const r = (d + ar + br) * 0.5;
+    const d = Math.sqrt(sq);
+    let r = (d + ar + br) * 0.5;
     const t = (r - ar) / d;
-    out.center[0] = ax + dx * t;
-    out.center[1] = ay + dy * t;
+    const ox = ax + dx * t;
+    const oy = ay + dy * t;
+
+    // rounding in the new center and radius can leave part of either input just outside.
+    // grow until each input fits, with the same sqrt guard as setFromPoints.
+    r = fit(r, ax - ox, ay - oy, ar);
+    r = fit(r, bx - ox, by - oy, br);
+
+    out.center[0] = ox;
+    out.center[1] = oy;
     out.radius = r;
     return out;
+}
+
+function fit(r: number, ex: number, ey: number, er: number): number {
+    const sq = ex * ex + ey * ey;
+    const k = r - er;
+    if (k >= 0 && k * k >= sq) return r;
+    r = Math.sqrt(sq) + er;
+    const kd = r - er;
+    return kd * kd < sq ? r * (1 + Number.EPSILON) : r;
 }
 
 /**

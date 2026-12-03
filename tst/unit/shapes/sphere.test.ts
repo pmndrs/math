@@ -109,6 +109,12 @@ describe('sphere', () => {
 
             expect(out).toEqual({ center: [1, 0, 0], radius: 5 });
         });
+
+        it('should contain a radius 0 sphere despite rounding', () => {
+            const out = sphere.union(sphere.create(), { center: [-5, 0, 0], radius: 0.1 }, { center: [-5, -5, -4], radius: 0 });
+
+            expect(sphere.containsPoint(out, [-5, -5, -4])).toBe(true);
+        });
     });
 
     describe('containsPoint', () => {

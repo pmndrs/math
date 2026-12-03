@@ -151,85 +151,83 @@ export function setFromPoints(out: Sphere, points: readonly number[], n: number)
 /**
  * Expands a Sphere by the least amount needed to also enclose a point
  * The center moves toward the point. A sphere with radius 0 is treated as a single point at its center.
- * NaN coordinates or radii are not supported and give an unspecified result.
+ * NaN or infinite coordinates, and negative radii, are not supported and give an unspecified result.
  * @param out - The output Sphere
  * @param sphere - The input Sphere
  * @param point - The point to include
  * @returns The expanded Sphere
  */
 export function expandByPoint(out: Sphere, sphere: Const<Sphere>, point: Const<Vec3>): Sphere {
-    const cx = sphere.center[0];
-    const cy = sphere.center[1];
-    const cz = sphere.center[2];
-    const r = sphere.radius;
-    const px = point[0];
-    const py = point[1];
-    const pz = point[2];
-    const dx = px - cx;
-    const dy = py - cy;
-    const dz = pz - cz;
-    const sq = dx * dx + dy * dy + dz * dz;
-    if (sq <= r * r) return copy(out, sphere);
-
-    const d = Math.sqrt(sq);
-    const half = (d - r) * 0.5;
-    const t = half / d;
-    const ox = cx + dx * t;
-    const oy = cy + dy * t;
-    const oz = cz + dz * t;
-
-    // rounding in the new center and radius can leave the point just outside.
-    // grow to the point's actual distance, with the same sqrt guard as setFromPoints.
-    const ex = px - ox;
-    const ey = py - oy;
-    const ez = pz - oz;
-    const pointSq = ex * ex + ey * ey + ez * ez;
-    let radius = r + half;
-    if (radius * radius < pointSq) {
-        radius = Math.sqrt(pointSq);
-        if (radius * radius < pointSq) radius *= 1 + Number.EPSILON;
-    }
-
-    out.center[0] = ox;
-    out.center[1] = oy;
-    out.center[2] = oz;
-    out.radius = radius;
-    return out;
+    const c = sphere.center;
+    return enclose(out, c[0], c[1], c[2], sphere.radius, point[0], point[1], point[2], 0);
 }
 
 /**
  * Computes the smallest Sphere that encloses two spheres
- * NaN coordinates or radii are not supported and give an unspecified result.
+ * NaN or infinite coordinates, and negative radii, are not supported and give an unspecified result.
  * @param out - The output Sphere
  * @param sphereA - The first Sphere
  * @param sphereB - The second Sphere
  * @returns The union Sphere
  */
 export function union(out: Sphere, sphereA: Const<Sphere>, sphereB: Const<Sphere>): Sphere {
-    const ax = sphereA.center[0];
-    const ay = sphereA.center[1];
-    const az = sphereA.center[2];
-    const ar = sphereA.radius;
-    const bx = sphereB.center[0];
-    const by = sphereB.center[1];
-    const bz = sphereB.center[2];
-    const br = sphereB.radius;
+    const a = sphereA.center;
+    const b = sphereB.center;
+    return enclose(out, a[0], a[1], a[2], sphereA.radius, b[0], b[1], b[2], sphereB.radius);
+}
+
+function enclose(
+    out: Sphere,
+    ax: number,
+    ay: number,
+    az: number,
+    ar: number,
+    bx: number,
+    by: number,
+    bz: number,
+    br: number,
+): Sphere {
     const dx = bx - ax;
     const dy = by - ay;
     const dz = bz - az;
-    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const sq = dx * dx + dy * dy + dz * dz;
 
     // one sphere already encloses the other, this also covers equal centers
-    if (ar >= d + br) return copy(out, sphereA);
-    if (br >= d + ar) return copy(out, sphereB);
+    const k = ar - br;
+    if (sq <= k * k) {
+        out.center[0] = k >= 0 ? ax : bx;
+        out.center[1] = k >= 0 ? ay : by;
+        out.center[2] = k >= 0 ? az : bz;
+        out.radius = k >= 0 ? ar : br;
+        return out;
+    }
 
-    const r = (d + ar + br) * 0.5;
+    const d = Math.sqrt(sq);
+    let r = (d + ar + br) * 0.5;
     const t = (r - ar) / d;
-    out.center[0] = ax + dx * t;
-    out.center[1] = ay + dy * t;
-    out.center[2] = az + dz * t;
+    const ox = ax + dx * t;
+    const oy = ay + dy * t;
+    const oz = az + dz * t;
+
+    // rounding in the new center and radius can leave part of either input just outside.
+    // grow until each input fits, with the same sqrt guard as setFromPoints.
+    r = fit(r, ax - ox, ay - oy, az - oz, ar);
+    r = fit(r, bx - ox, by - oy, bz - oz, br);
+
+    out.center[0] = ox;
+    out.center[1] = oy;
+    out.center[2] = oz;
     out.radius = r;
     return out;
+}
+
+function fit(r: number, ex: number, ey: number, ez: number, er: number): number {
+    const sq = ex * ex + ey * ey + ez * ez;
+    const k = r - er;
+    if (k >= 0 && k * k >= sq) return r;
+    r = Math.sqrt(sq) + er;
+    const kd = r - er;
+    return kd * kd < sq ? r * (1 + Number.EPSILON) : r;
 }
 
 /**
