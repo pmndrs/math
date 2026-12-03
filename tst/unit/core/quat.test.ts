@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Euler, Mat3, Quat, Vec3 } from '../../../src';
-import { mat4, quat, vec3 } from '../../../src';
+import { EulerOrder, mat4, quat, vec3 } from '../../../src';
 
 describe('quat', () => {
     describe('create', () => {
@@ -79,6 +79,13 @@ describe('quat', () => {
             expect(outAxis[1]).toBe(0);
             expect(outAxis[2]).toBe(0);
         });
+
+        it('should return 0 when rounding pushes w past 1', () => {
+            const q = quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 36);
+            const result = quat.multiply(quat.create(), q, quat.conjugate(quat.create(), q));
+
+            expect(quat.getAxisAngle([0, 0, 0], result)).toBe(0);
+        });
     });
 
     describe('getAngle', () => {
@@ -96,6 +103,12 @@ describe('quat', () => {
 
             const angle = quat.getAngle(q1, q2);
             expect(angle).toBeCloseTo(0);
+        });
+
+        it('should return 0 when rounding pushes the dot product past 1', () => {
+            const q = quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 36);
+
+            expect(quat.getAngle(q, q)).toBe(0);
         });
     });
 
@@ -325,7 +338,7 @@ describe('quat', () => {
 
     describe('fromEuler', () => {
         it('should create quaternion from euler angles', () => {
-            const euler: Euler = [Math.PI / 4, Math.PI / 6, Math.PI / 3, 'xyz'];
+            const euler: Euler = [Math.PI / 4, Math.PI / 6, Math.PI / 3, EulerOrder.XYZ];
             const result = quat.create();
 
             quat.fromEuler(result, euler);
@@ -334,7 +347,14 @@ describe('quat', () => {
         });
 
         it('should handle different euler orders', () => {
-            const orders: Array<'xyz' | 'yxz' | 'zxy' | 'zyx' | 'yzx' | 'xzy'> = ['xyz', 'yxz', 'zxy', 'zyx', 'yzx', 'xzy'];
+            const orders: EulerOrder[] = [
+                EulerOrder.XYZ,
+                EulerOrder.YXZ,
+                EulerOrder.ZXY,
+                EulerOrder.ZYX,
+                EulerOrder.YZX,
+                EulerOrder.XZY,
+            ];
 
             orders.forEach((order) => {
                 const euler: Euler = [Math.PI / 4, Math.PI / 6, Math.PI / 8, order];
@@ -350,7 +370,7 @@ describe('quat', () => {
         it('should create quaternion from euler angles in degrees', () => {
             const result = quat.create();
 
-            quat.fromDegrees(result, 45, 30, 60, 'xyz');
+            quat.fromDegrees(result, 45, 30, 60, EulerOrder.XYZ);
 
             expect(quat.length(result)).toBeCloseTo(1);
         });
@@ -422,6 +442,55 @@ describe('quat', () => {
             quat.setAxes(result, view, right, up);
 
             expect(quat.length(result)).toBeCloseTo(1);
+        });
+    });
+
+    describe('targetTo', () => {
+        it('should match the rotation of mat4.targetTo exactly', () => {
+            const inputs: [Vec3, Vec3, Vec3][] = [
+                [
+                    [1, 2, 3],
+                    [-4, 0.5, 7],
+                    [0, 1, 0],
+                ],
+                [
+                    [0, 5, 0],
+                    [0.1, 0, -0.2],
+                    [0, 1, 0],
+                ],
+                [
+                    [3, -1, 2],
+                    [3, -1, -8],
+                    [0.3, 0.9, 0.1],
+                ],
+                [
+                    [2, 2, 2],
+                    [2, 2, 2],
+                    [0, 1, 0],
+                ],
+            ];
+
+            for (const [eye, target, up] of inputs) {
+                const expected = quat.fromMat4(quat.create(), mat4.targetTo(mat4.create(), eye, target, up));
+                expect(quat.targetTo(quat.create(), eye, target, up)).toEqual(expected);
+            }
+        });
+
+        it('should point -Z from eye to target', () => {
+            const eye: Vec3 = [1, 2, 3];
+            const target: Vec3 = [-4, 0.5, 7];
+            const q = quat.targetTo(quat.create(), eye, target, [0, 1, 0]);
+
+            const forward = vec3.transformQuat(vec3.create(), [0, 0, -1], q);
+            const expected = vec3.normalize(vec3.create(), vec3.subtract(vec3.create(), target, eye));
+            expect(forward[0]).toBeCloseTo(expected[0]);
+            expect(forward[1]).toBeCloseTo(expected[1]);
+            expect(forward[2]).toBeCloseTo(expected[2]);
+        });
+
+        it('should return out', () => {
+            const out = quat.create();
+            expect(quat.targetTo(out, [0, 0, 5], [0, 0, 0], [0, 1, 0])).toBe(out);
         });
     });
 

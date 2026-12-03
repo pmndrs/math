@@ -26,8 +26,9 @@ overview, installation, and examples, see the [README](./README.md).
 - `type Vec2 = [ x: number, y: number ]` — A 2D vector
 - `type Vec3 = [ x: number, y: number, z: number ]` — A 3D vector
 - `type Vec4 = [ x: number, y: number, z: number, w: number ]` — A 4D vector
-- `type Euler = [ x: number, y: number, z: number, order?: EulerOrder ]` — A Euler in 3D space, with an optional order (default is 'xyz')
-- `type EulerOrder = 'xyz' | 'xzy' | 'yxz' | 'yzx' | 'zxy' | 'zyx'` — Euler orders
+- `type Euler = [ x: number, y: number, z: number, order: EulerOrder ]` — A Euler in 3D space, with its rotation order
+- `type EulerOrderString = 'xyz' | 'xzy' | 'yxz' | 'yzx' | 'zxy' | 'zyx'` — Euler rotation orders as strings
+- `enum EulerOrder = XYZ | XZY | YXZ | YZX | ZXY | ZYX` — Euler rotation orders
 - `type Quat = [ x: number, y: number, z: number, w: number ]` — A quaternion that represents rotation
 - `type Quat2 = [ x: number, y: number, z: number, w: number, x2: number, y2: number, z2: number, w2: number ]` — A dual quaternion that represents both rotation and translation
 - `type Mat2 = [ e1: number, e2: number, e3: number, e4: number ]` — A 2x2 matrix
@@ -107,6 +108,8 @@ import { vec2 } from 'math';
 - `vec2.cross(out: Vec3, a: Vec2, b: Vec2): Vec3` — Computes the cross product of two vec2's
 - `vec2.lerp(out: Vec2, a: Vec2, b: Vec2, t: number): Vec2` — Performs a linear interpolation between two vec2's
 - `vec2.lagrange(out: Vec2, a: Vec2, b: Vec2, c: Vec2, t: number): Vec2` — Quadratic interpolation through three vectors using Lagrange interpolation.
+- `vec2.hermite(out: Vec2, a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Vec2` — Performs a hermite interpolation with two control points
+- `vec2.bezier(out: Vec2, a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Vec2` — Performs a bezier interpolation with two control points
 - `vec2.signedAngle(a: Vec2, b: Vec2): number` — Get the signed angle from `a` to `b`, in the range (-PI, PI].
 
 **Transform**
@@ -291,11 +294,13 @@ import { euler } from 'math';
 
 **Create**
 
-- `euler.create(): Euler` — Creates a new Euler with default values (0, 0, 0, 'xyz').
+- `euler.order(order: EulerOrderString): EulerOrder` — Converts an order string such as 'xyz' to its EulerOrder.
+- `euler.orderString(order: EulerOrder): EulerOrderString` — Converts an EulerOrder to its string, such as 'xyz'.
+- `euler.create(): Euler` — Creates a new Euler with default values (0, 0, 0, EulerOrder.XYZ).
 - `euler.fromValues(x: number, y: number, z: number, order: EulerOrder): Euler` — Creates a new Euler from the given values.
 - `euler.set(out: Euler, x: number, y: number, z: number, order: EulerOrder): Euler` — Sets a given Euler from the given values.
 - `euler.fromDegrees(out: Euler, x: number, y: number, z: number, order: EulerOrder): Euler` — Sets Euler angle radians from given degrees
-- `euler.fromRotationMat4(out: Euler, rotationMatrix: Mat4, order: EulerOrder = out[3] || 'xyz'): Euler` — Sets the Euler angles from a rotation matrix.
+- `euler.fromRotationMat4(out: Euler, rotationMatrix: Mat4, order: EulerOrder = out[3]): Euler` — Sets the Euler angles from a rotation matrix.
 - `euler.fromQuat(out: Euler, q: Quat, order: EulerOrder): Euler` — Sets the Euler angles from a quaternion.
 - `euler.reorder(out: Euler, a: Euler, order: EulerOrder): Euler` — Reorders the Euler based on the specified order.
 
@@ -616,6 +621,7 @@ import { mat4 } from 'math';
 - `mat4.frustumZO(out: Mat4, left: number, right: number, bottom: number, top: number, near: number, far: number): Mat4` — Generates a frustum matrix with the given bounds, suitable for WebGPU.
 - `mat4.perspectiveNO(out: Mat4, fovy: number, aspect: number, near: number, far: number): Mat4` — Generates a perspective projection matrix with the given bounds.
 - `mat4.perspectiveZO(out: Mat4, fovy: number, aspect: number, near: number, far: number): Mat4` — Generates a perspective projection matrix suitable for WebGPU with the given bounds.
+- `mat4.perspectiveReverseZ(out: Mat4, fovy: number, aspect: number, near: number, far: number): Mat4` — Generates a reverse-Z perspective projection matrix with the given bounds.
 - `mat4.perspectiveFromFieldOfViewNO(out: Mat4, fov: { upDegrees: number; downDegrees: number; leftDegrees: number; rightDegrees: number; }, near: number, far: number): Mat4` — Generates a perspective projection matrix with the given field of view.
 - `mat4.perspectiveFromFieldOfViewZO(out: Mat4, fov: { upDegrees: number; downDegrees: number; leftDegrees: number; rightDegrees: number; }, near: number, far: number): Mat4` — Generates a perspective projection matrix with the given field of view, suitable for WebGPU.
 - `mat4.orthoNO(out: Mat4, left: number, right: number, bottom: number, top: number, near: number, far: number): Mat4` — Generates a orthogonal projection matrix with the given bounds.
@@ -750,6 +756,7 @@ import { polar } from 'math';
 
 - `type Box2 = [ minX: number, minY: number, maxX: number, maxY: number ]` — An axis-aligned box in 2D space, as [minX, minY, maxX, maxY]
 - `type Box3 = [ minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number ]` — A box in 3D space
+- `type Box3Corners = [ Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3 ]` — The eight corners of a box, as returned by corners.
 - `type OBB3 = { center: Vec3; halfExtents: Vec3; rotation: Mat3; }` — An oriented bounding box in 3D space
 - `type Plane3 = { normal: Vec3; constant: number; }` — A plane in 3D space
 - `type Sphere = { center: Vec3; radius: number; }` — A sphere in 3D space
@@ -819,6 +826,7 @@ import { box3 } from 'math/shapes';
 
 - `box3.min(out: Vec3, box: Box3): Vec3` — Extracts the minimum corner of a Box3
 - `box3.max(out: Vec3, box: Box3): Vec3` — Extracts the maximum corner of a Box3
+- `box3.corners(out: Box3Corners, box: Box3): Box3Corners` — Computes the eight corners of a Box3.
 - `box3.empty(out: Box3): Box3` — Set a Box3 to empty (min to positive infinity, max to negative infinity)
 - `box3.expandByPoint(out: Box3, box: Box3, point: Vec3): Box3` — Expands a Box3 to include a point
 - `box3.expandByExtents(out: Box3, box: Box3, vector: Vec3): Box3` — Widens a Box3 by a vector on both sides

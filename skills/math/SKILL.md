@@ -13,7 +13,7 @@ Every type is a plain fixed-length tuple of numbers — no classes, no wrappers,
 
 - `Vec2` `[x, y]`, `Vec3` `[x, y, z]`, `Vec4` `[x, y, z, w]`
 - `Quat` `[x, y, z, w]`, `Quat2` `[x, y, z, w, x2, y2, z2, w2]`
-- `Euler` `[x, y, z, order?]`, radians, order defaulting to `'xyz'`
+- `Euler` `[x, y, z, order]`, radians, with `order` an `EulerOrder` enum value (`EulerOrder.XYZ` is 0). Convert with `euler.order('xyz')` and `euler.orderString(order)`
 - `Mat2` (4), `Mat2d` (6), `Mat3` (9), `Mat4` (16) — contiguous and column-major, with `Mat4` translation in `m[12]`, `m[13]`, `m[14]`
 - `Polar` `[r, theta]`, `Spherical` `[r, theta, phi]`
 
@@ -47,6 +47,7 @@ export function getWorldPosition(out: Vec3, world: World, i: number): Vec3 { /* 
 - One epsilon does not fit every operation or scale. Choose each tolerance and say why.
 - Define behavior for empty input, zero-length vectors, degenerate geometry, NaN, and exact boundary contact.
 - Compare squared distances; reach for `squaredLength` / `squaredDistance` over their square-rooted pairs.
+- `Math.hypot` boxes every argument and its result, so it allocates on every call even in optimized code. Use `vec2.length` / `vec3.length` on a scratch tuple, or `Math.sqrt(x * x + y * y)`.
 - Integers in the range [-2^30, 2^30) are stored in the pointer itself (V8 Smi), with no heap object. Use them for indices, handles, packed IDs, bitmasks, and counts.
 - Where possible avoid plain array element kind transitions (small integers, doubles, array with holes). Especially avoid unnecessary SMI or PACKED_DOUBLE to holey transitions when holey arrays are not desired.
 - **Keep hot-path storage consistent.** Mixing plain arrays and typed arrays in the same math function can make element accesses polymorphic and reduce optimization. The tuple types help enforce this consistency. Casting a `Float32Array` to `Vec3` doesn't change its runtime storage. Marshal at boundaries when needed to keep the hot path monomorphic.
