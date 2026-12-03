@@ -1,7 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../../src';
+import * as mulberry32 from '../../../src/random/mulberry32';
 import type { Sphere } from '../../../src/shapes';
 import { sphere } from '../../../src/shapes';
+
+/** A random sphere at a random scale, often with radius 0 so it acts as a point. */
+function randomSphere(rand: mulberry32.Mulberry32): Sphere {
+    const scale = [1, 10, 1e3, 1e6][Math.floor(mulberry32.sample(rand) * 4)];
+    const kind = mulberry32.sample(rand);
+    const radius = kind < 0.3 ? 0 : kind < 0.6 ? mulberry32.sample(rand) * scale * 0.01 : mulberry32.sample(rand) * scale;
+    const center: Vec3 = [
+        (mulberry32.sample(rand) * 2 - 1) * scale,
+        (mulberry32.sample(rand) * 2 - 1) * scale,
+        (mulberry32.sample(rand) * 2 - 1) * scale,
+    ];
+    return { center, radius };
+}
+
+/** Whether outer encloses inner, with the same squared-distance comparison containsPoint uses. */
+function encloses(outer: Sphere, inner: Sphere): boolean {
+    const dx = outer.center[0] - inner.center[0];
+    const dy = outer.center[1] - inner.center[1];
+    const dz = outer.center[2] - inner.center[2];
+    const k = outer.radius - inner.radius;
+    return k >= 0 && dx * dx + dy * dy + dz * dz <= k * k;
+}
 
 describe('sphere', () => {
     describe('create', () => {
@@ -114,6 +137,22 @@ describe('sphere', () => {
             const out = sphere.union(sphere.create(), { center: [-5, 0, 0], radius: 0.1 }, { center: [-5, -5, -4], radius: 0 });
 
             expect(sphere.containsPoint(out, [-5, -5, -4])).toBe(true);
+        });
+
+        it('should enclose both inputs across random spheres', () => {
+            const rand = mulberry32.create(1);
+            for (let i = 0; i < 2000; i++) {
+                const a = randomSphere(rand);
+                const b = randomSphere(rand);
+
+                const united = sphere.union(sphere.create(), a, b);
+                expect(encloses(united, a)).toBe(true);
+                expect(encloses(united, b)).toBe(true);
+
+                const expanded = sphere.expandByPoint(sphere.create(), a, b.center);
+                expect(encloses(expanded, a)).toBe(true);
+                expect(sphere.containsPoint(expanded, b.center)).toBe(true);
+            }
         });
     });
 

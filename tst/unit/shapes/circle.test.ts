@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
+import * as mulberry32 from '../../../src/random/mulberry32';
 import type { Circle } from '../../../src/shapes';
 import { circle } from '../../../src/shapes';
+
+/** A random circle at a random scale, often with radius 0 so it acts as a point. */
+function randomCircle(rand: mulberry32.Mulberry32): Circle {
+    const scale = [1, 10, 1e3, 1e6][Math.floor(mulberry32.sample(rand) * 4)];
+    const kind = mulberry32.sample(rand);
+    const radius = kind < 0.3 ? 0 : kind < 0.6 ? mulberry32.sample(rand) * scale * 0.01 : mulberry32.sample(rand) * scale;
+    return { center: [(mulberry32.sample(rand) * 2 - 1) * scale, (mulberry32.sample(rand) * 2 - 1) * scale], radius };
+}
+
+/** Whether outer encloses inner, with the same squared-distance comparison containsPoint uses. */
+function encloses(outer: Circle, inner: Circle): boolean {
+    const dx = outer.center[0] - inner.center[0];
+    const dy = outer.center[1] - inner.center[1];
+    const k = outer.radius - inner.radius;
+    return k >= 0 && dx * dx + dy * dy <= k * k;
+}
 
 describe('circle', () => {
     describe('clone / copy / set', () => {
@@ -111,6 +128,22 @@ describe('circle', () => {
             const out = circle.union(circle.create(), { center: [-5, -5], radius: 0.1 }, { center: [-5, -1], radius: 0 });
 
             expect(circle.containsPoint(out, [-5, -1])).toBe(true);
+        });
+
+        it('should enclose both inputs across random circles', () => {
+            const rand = mulberry32.create(1);
+            for (let i = 0; i < 2000; i++) {
+                const a = randomCircle(rand);
+                const b = randomCircle(rand);
+
+                const united = circle.union(circle.create(), a, b);
+                expect(encloses(united, a)).toBe(true);
+                expect(encloses(united, b)).toBe(true);
+
+                const expanded = circle.expandByPoint(circle.create(), a, b.center);
+                expect(encloses(expanded, a)).toBe(true);
+                expect(circle.containsPoint(expanded, b.center)).toBe(true);
+            }
         });
     });
 
