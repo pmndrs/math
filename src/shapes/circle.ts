@@ -5,8 +5,12 @@ import type { Vec2 } from '../core/vec2';
 /** A circle in 2D space */
 export type Circle = { center: Vec2; radius: number };
 
+/**
+ * Creates a new circle with a default center 0,0 and radius 1
+ * @returns A new circle.
+ */
 export function create(): Circle {
-    return { center: [0, 0], radius: 0 };
+    return { center: [0, 0], radius: 1 };
 }
 
 /**
