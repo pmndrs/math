@@ -160,6 +160,16 @@ describe('scalar', () => {
             expect(remapClamp(15, 0, 10, 100, 0)).toBe(0);
             expect(remapClamp(0.5, 0, 1, 10, -10)).toBe(0);
         });
+
+        it('should return the bound when the output range is empty', () => {
+            expect(remapClamp(-5, 0, 10, 7, 7)).toBe(7);
+            expect(remapClamp(15, 0, 10, 7, 7)).toBe(7);
+        });
+
+        it('should propagate NaN', () => {
+            expect(remapClamp(Number.NaN, 0, 10, 0, 100)).toBeNaN();
+            expect(remapClamp(Number.NaN, 0, 10, 100, 0)).toBeNaN();
+        });
     });
 
     describe('smoothstep', () => {

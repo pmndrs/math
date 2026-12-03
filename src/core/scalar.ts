@@ -143,8 +143,8 @@ export function remap(number: number, inLow: number, inHigh: number, outLow: num
  * The output range may be inverted (`outLow > outHigh`).
  */
 export function remapClamp(value: number, inLow: number, inHigh: number, outLow: number, outHigh: number): number {
-    const remapped = remap(value, inLow, inHigh, outLow, outHigh);
-    return outLow <= outHigh ? clamp(remapped, outLow, outHigh) : clamp(remapped, outHigh, outLow);
+    const remapped = outLow + ((value - inLow) / (inHigh - inLow)) * (outHigh - outLow);
+    return Math.max(Math.min(outLow, outHigh), Math.min(Math.max(outLow, outHigh), remapped));
 }
 
 /**
