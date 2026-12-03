@@ -20,6 +20,15 @@ function encloses(outer: Circle, inner: Circle): boolean {
 }
 
 describe('circle', () => {
+    describe('create', () => {
+        it('should create a unit circle at the origin', () => {
+            const c = circle.create();
+
+            expect(c.center).toEqual([0, 0]);
+            expect(c.radius).toBe(1);
+        });
+    });
+
     describe('clone / copy / set', () => {
         it('should clone into a separate circle', () => {
             const source: Circle = { center: [1, 2], radius: 3 };

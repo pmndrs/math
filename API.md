@@ -958,7 +958,7 @@ import { circle } from 'math/shapes';
 
 **Create**
 
-- `circle.create(): Circle`
+- `circle.create(): Circle` — Creates a new circle with a default center 0,0 and radius 1
 - `circle.clone(circle: Circle): Circle` — Clones a Circle
 - `circle.copy(out: Circle, circle: Circle): Circle` — Copies a Circle to another Circle
 - `circle.set(out: Circle, center: Vec2, radius: number): Circle` — Sets the center and radius of a Circle
