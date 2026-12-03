@@ -931,10 +931,22 @@ import { sphere } from 'math/shapes';
 **Create**
 
 - `sphere.create(): Sphere` — Creates a new sphere with a default center 0,0,0 and radius 1
+- `sphere.clone(sphere: Sphere): Sphere` — Clones a Sphere
+- `sphere.copy(out: Sphere, sphere: Sphere): Sphere` — Copies a Sphere to another Sphere
+- `sphere.set(out: Sphere, center: Vec3, radius: number): Sphere` — Sets the center and radius of a Sphere
+- `sphere.setFromPoints(out: Sphere, points: readonly number[], n: number): Sphere` — Sets the sphere to enclose a set of points. The center is the center of the points' bounding box
+
+**Operations**
+
+- `sphere.expandByPoint(out: Sphere, sphere: Sphere, point: Vec3): Sphere` — Expands a Sphere by the least amount needed to also enclose a point
+- `sphere.union(out: Sphere, sphereA: Sphere, sphereB: Sphere): Sphere` — Computes the smallest Sphere that encloses two spheres
 
 **Query**
 
+- `sphere.exactEquals(a: Sphere, b: Sphere): boolean` — Returns whether or not the spheres have exactly the same center and radius (when compared with ===)
+- `sphere.equals(a: Sphere, b: Sphere): boolean` — Returns whether or not the spheres have approximately the same center and radius
 - `sphere.containsPoint(sphere: Sphere, point: Vec3): boolean` — Returns true if a point lies inside (or on the surface of) the sphere.
+- `sphere.intersectsSphere(sphereA: Sphere, sphereB: Sphere): boolean` — Test intersection between two spheres. Spheres that touch count as intersecting.
 
 <a id="api-math-shapes-circle"></a>
 
@@ -944,7 +956,25 @@ import { sphere } from 'math/shapes';
 import { circle } from 'math/shapes';
 ```
 
+**Create**
+
 - `circle.create(): Circle`
+- `circle.clone(circle: Circle): Circle` — Clones a Circle
+- `circle.copy(out: Circle, circle: Circle): Circle` — Copies a Circle to another Circle
+- `circle.set(out: Circle, center: Vec2, radius: number): Circle` — Sets the center and radius of a Circle
+- `circle.setFromPoints(out: Circle, points: readonly number[], n: number): Circle` — Sets the circle to enclose a set of points. The center is the center of the points' bounding box
+
+**Operations**
+
+- `circle.expandByPoint(out: Circle, circle: Circle, point: Vec2): Circle` — Expands a Circle by the least amount needed to also enclose a point
+- `circle.union(out: Circle, circleA: Circle, circleB: Circle): Circle` — Computes the smallest Circle that encloses two circles
+
+**Query**
+
+- `circle.exactEquals(a: Circle, b: Circle): boolean` — Returns whether or not the circles have exactly the same center and radius (when compared with ===)
+- `circle.equals(a: Circle, b: Circle): boolean` — Returns whether or not the circles have approximately the same center and radius
+- `circle.containsPoint(circle: Circle, point: Vec2): boolean` — Returns true if a point lies inside (or on the boundary of) the circle.
+- `circle.intersectsCircle(circleA: Circle, circleB: Circle): boolean` — Test intersection between two circles. Circles that touch count as intersecting.
 
 <a id="api-math-shapes-segment2"></a>
 
