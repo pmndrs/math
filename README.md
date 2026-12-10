@@ -117,6 +117,51 @@ Math has a skill that teaches your agent how to get the most out of it. The skil
 - **[Online API docs](https://pmndrs.github.io/math/docs/)** — the full typedoc reference, with search and cross-links.
 - **[What's inside](#whats-inside)** — jump straight to a module or namespace.
 
+- **[Migrating from maath](#migrating-from-maath)** — common replacements and damping differences.
+
+## Migrating from maath
+
+`math` is the successor to `maath`. For vector operations, pass numeric tuples and supply the output as the first argument. For springs, keep one state per animated value and reuse it across frames.
+
+| `maath` | `math` |
+| --- | --- |
+| `misc.remap(value, [a, b], [c, d])` | `remap(value, a, b, c, d)` from `math`. |
+| `easing.damp(object, key, target, smoothTime, delta)` | `spring.create(object[key])` once, then `spring.damp(state, target, smoothTime, delta)` from `math/time`. Copy `state.value` back to the object. |
+| `easing.dampAngle` / `easing.damp3` | `spring.dampAngle` for radians and `spring3.damp` for a `Vec3` target, both from `math/time`. Expand scalar targets to `[n, n, n]` and copy Three.js vectors to and from tuples. |
+| `easing.dampQ` / `easing.dampE` / `easing.dampLookAt` | Keep a rotation-aware helper. `spring4.damp` updates four components independently and gives no shortest-arc or unit-quaternion guarantee. |
+| `buffer.rotate` / `buffer.lerp` | Rotate packed triplets with `vec3.transformQuat` and a reusable scratch vector. For a rotation around a center, subtract it before rotating and add it back afterward. Use scalar `lerp` for each element of a packed buffer. |
+| `geometry.RoundedPlaneGeometry` | Keep the geometry in your Three.js code. `math` has no Three.js dependency. |
+
+```ts
+import { remap, type Vec3, vec3 } from 'math';
+
+const opacity = remap(25, 0, 100, 0, 1); // 0.25
+const position: Vec3 = [1, 2, 3];
+const offset: Vec3 = [0, 1, 0];
+const out = vec3.create();
+vec3.add(out, position, offset); // out is [1, 3, 3]
+```
+
+`spring.damp` takes `smoothTime` and frame `delta` in seconds and returns the mutated state. Its spring solution can produce slightly different intermediate values from `maath`. For a demand-rendered animation, compare both distance and velocity before snapping to the target and stopping invalidation. Choose tolerances in the value's units and units per second, respectively.
+
+```ts
+import { spring } from 'math/time';
+
+const opacitySpring = spring.create(0);
+
+function advanceOpacity(target: number, delta: number) {
+    spring.damp(opacitySpring, target, 0.25, delta);
+    const settled = Math.abs(opacitySpring.value - target) < 0.001 && Math.abs(opacitySpring.velocity) < 0.001;
+    if (settled) {
+        opacitySpring.value = target;
+        opacitySpring.velocity = 0;
+    }
+    return { opacity: opacitySpring.value, needsAnotherFrame: !settled };
+}
+```
+
+`spring.damp` has no `maxSpeed` parameter. Keep a consumer-side helper if a speed cap or exact compatibility with `maath`'s damping behavior is part of your API. [drei's migration](https://github.com/pmndrs/drei/pull/2911) shows how it kept those helpers for its controls.
+
 ## Acknowledgements
 
 - The vec*, quat*, mat* code started life as a port of mathcat, which started as a TypeScript port of glMatrix (https://glmatrix.net/)
