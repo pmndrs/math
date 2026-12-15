@@ -23,6 +23,14 @@ The library is grouped by domain behind subpath entrypoints. All APIs are highly
 
 <Snippet source="./modules.ts" select="modules" />
 
+## Packed data
+
+Tuples that sit side by side in one array, like an instanced attribute or an ECS column, can be used where they are. `math/view` has every core function again, taking views in place of tuples:
+
+<Snippet source="./view.ts" select="view" />
+
+Keep a view for the length of a walk and move it by writing `offset`. Use `vec3.create()` and friends from `math/view` for scratch values and constants, which return a view over an array of their own.
+
 ## Examples
 
 <Examples />

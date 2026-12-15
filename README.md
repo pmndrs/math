@@ -28,6 +28,7 @@ Math is the playful web's math engine.
 | [`math/noise`](API.md#api-math-noise) | Perlin, simplex & worley noise, plus fractal helpers | [`perlin2d`](API.md#api-math-noise-perlin2d) [`perlin3d`](API.md#api-math-noise-perlin3d) [`simplex2d`](API.md#api-math-noise-simplex2d) [`simplex3d`](API.md#api-math-noise-simplex3d) [`simplex4d`](API.md#api-math-noise-simplex4d) [`worley2d`](API.md#api-math-noise-worley2d) [`worley3d`](API.md#api-math-noise-worley3d) [`fbm`](API.md#fbm) [`ridged`](API.md#ridged) [`billow`](API.md#billow) [`domainWarp2`](API.md#domainwarp2) [`domainWarp3`](API.md#domainwarp3) [`curl2`](API.md#curl2) [`curl3`](API.md#curl3) |
 | [`math/color`](API.md#api-math-color) | Color & colorspace utilities | [`color`](API.md#api-math-color-color) [`colorspace`](API.md#api-math-color-colorspace) [`hsl`](API.md#api-math-color-hsl) |
 | [`math/ik`](API.md#api-math-ik) | Inverse kinematics | [`fabrik2`](API.md#api-math-ik-fabrik2) [`fabrik3`](API.md#api-math-ik-fabrik3) |
+| [`math/view`](API.md#api-math-view) | The core functions over views into packed arrays | [`euler`](API.md#api-math-euler) [`mat2`](API.md#api-math-mat2) [`mat2d`](API.md#api-math-mat2d) [`mat3`](API.md#api-math-mat3) [`mat4`](API.md#api-math-mat4) [`polar`](API.md#api-math-polar) [`quat`](API.md#api-math-quat) [`quat2`](API.md#api-math-quat2) [`spherical`](API.md#api-math-spherical) [`vec2`](API.md#api-math-vec2) [`vec3`](API.md#api-math-vec3) [`vec4`](API.md#api-math-vec4) [`view`](API.md#view) |
 
 
 ## Quick Start
@@ -53,8 +54,34 @@ import { simplex3d } from 'math/noise'; // perlin / simplex noise
 import { mulberry32 } from 'math/random'; // seeded rng
 import { easing, spring } from 'math/time'; // easings & springs
 import { fabrik2, fabrik3 } from 'math/ik'; // inverse kinematics
-// also: math/color, math/geometry, math/shapes — import only what you use
+// also: math/color, math/geometry, math/shapes, math/view — import only what you use
 ```
+
+## Packed data
+
+Tuples that sit side by side in one array, like an instanced attribute or a table column, can be used directly. `math/view` has every core function taking views in place of tuples:
+
+```ts
+import { type Vec3, vec3, view } from 'math/view';
+
+// 1000 positions and 1000 velocities, each packed side by side in one array
+const positions = new Float32Array(1000 * 3);
+const velocities = new Float32Array(1000 * 3);
+
+// a view is a plain { array, offset }: a tuple that lives inside a packed array
+const position = view<Vec3>(positions);
+const velocity = view<Vec3>(velocities);
+
+for (let i = 0; i < 1000; i++) {
+    // move the views to the next tuple by writing their offset
+    position.offset = velocity.offset = i * 3;
+
+    // same functions and argument order as `math`, reading and writing the arrays in place
+    vec3.scaleAndAdd(position, position, velocity, 1 / 60);
+}
+```
+
+Keep a view for the length of a walk and move it by writing `offset`. Use `vec3.create()` and friends from `math/view` for scratch values and constants, which return a view over an array of their own.
 
 ## Skill
 
