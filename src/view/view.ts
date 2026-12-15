@@ -9,8 +9,8 @@ declare const tuple: unique symbol;
  * Every function in `math/view` takes views where its `math` counterpart takes tuples, and
  * reads and writes the buffer in place.
  *
- * Keep a view for as long as the walk it serves and move it by writing `offset`. A view made
- * per element is an allocation per element.
+ * Keep a view for as long as the walk it serves and move it by writing `offset`, an integer
+ * below 2^31. A view made per element is an allocation per element.
  *
  * Two views may address the same elements, like passing one tuple as both `out` and an input.
  * Views that overlap only in part are not supported.

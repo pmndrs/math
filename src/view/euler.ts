@@ -167,8 +167,25 @@ function fromRotationMatrixValues(
     m33: number,
     order: EulerOrder,
 ): View<Euler> {
-    const outArray = out.array;
-    const outOffset = out.offset;
+    return fromRotationMatrixValuesAt(out, out.array, out.offset, m11, m12, m13, m21, m22, m23, m31, m32, m33, order);
+}
+
+function fromRotationMatrixValuesAt(
+    out: View<Euler>,
+    outArray: View<Euler>['array'],
+    outOffset: number,
+    m11: number,
+    m12: number,
+    m13: number,
+    m21: number,
+    m22: number,
+    m23: number,
+    m31: number,
+    m32: number,
+    m33: number,
+    order: EulerOrder,
+): View<Euler> {
+    outOffset = outOffset | 0;
     switch (order) {
         case EulerOrder.XYZ:
             outArray[outOffset + 1] = Math.asin(clamp(m13, -1, 1));

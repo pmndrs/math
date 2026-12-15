@@ -523,10 +523,17 @@ export function exactEquals(a: Const<View<Mat2d>>, b: Const<View<Mat2d>>): boole
  * @returns True if the matrices are equal, false otherwise.
  */
 export function equals(a: Const<View<Mat2d>>, b: Const<View<Mat2d>>): boolean {
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return equalsAt(a.array, a.offset, b.array, b.offset);
+}
+
+function equalsAt(
+    aArray: Const<View<Mat2d>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat2d>>['array'],
+    bOffset: number,
+): boolean {
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a0 = aArray[aOffset];
     const a1 = aArray[aOffset + 1];
     const a2 = aArray[aOffset + 2];

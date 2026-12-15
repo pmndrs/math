@@ -248,10 +248,18 @@ export function transpose(out: View<Mat3>, a: Const<View<Mat3>>): View<Mat3> {
  * @returns out
  */
 export function invert(out: View<Mat3>, a: Const<View<Mat3>>): View<Mat3> | null {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return invertAt(out, out.array, out.offset, a.array, a.offset);
+}
+
+function invertAt(
+    out: View<Mat3>,
+    outArray: View<Mat3>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat3>>['array'],
+    aOffset: number,
+): View<Mat3> | null {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -351,12 +359,21 @@ export function determinant(a: Const<View<Mat3>>): number {
  * @returns out
  */
 export function multiply(out: View<Mat3>, a: Const<View<Mat3>>, b: Const<View<Mat3>>): View<Mat3> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return multiplyAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset);
+}
+
+function multiplyAt(
+    out: View<Mat3>,
+    outArray: View<Mat3>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat3>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat3>>['array'],
+    bOffset: number,
+): View<Mat3> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -673,10 +690,18 @@ export function fromQuat(out: View<Mat3>, q: Const<View<Quat>>): View<Mat3> {
  * @returns out
  */
 export function normalFromMat4(out: View<Mat3>, a: Const<View<Mat4>>): View<Mat3> | null {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return normalFromMat4At(out, out.array, out.offset, a.array, a.offset);
+}
+
+function normalFromMat4At(
+    out: View<Mat3>,
+    outArray: View<Mat3>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+): View<Mat3> | null {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -927,10 +952,17 @@ export function exactEquals(a: Const<View<Mat3>>, b: Const<View<Mat3>>): boolean
  * @returns True if the matrices are equal, false otherwise.
  */
 export function equals(a: Const<View<Mat3>>, b: Const<View<Mat3>>): boolean {
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return equalsAt(a.array, a.offset, b.array, b.offset);
+}
+
+function equalsAt(
+    aArray: Const<View<Mat3>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat3>>['array'],
+    bOffset: number,
+): boolean {
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a0 = aArray[aOffset];
     const a1 = aArray[aOffset + 1];
     const a2 = aArray[aOffset + 2];

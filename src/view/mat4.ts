@@ -248,10 +248,18 @@ export function zero(out: View<Mat4>): View<Mat4> {
  * @returns out
  */
 export function transpose(out: View<Mat4>, a: Const<View<Mat4>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return transposeAt(out, out.array, out.offset, a.array, a.offset);
+}
+
+function transposeAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     // If we are transposing ourselves we can skip a few steps but have to cache some values
     if (outArray === aArray && outOffset === aOffset) {
         const a01 = aArray[aOffset + 1];
@@ -303,10 +311,18 @@ export function transpose(out: View<Mat4>, a: Const<View<Mat4>>): View<Mat4> {
  * @returns out, or null if source matrix is not invertible
  */
 export function invert(out: View<Mat4>, a: Const<View<Mat4>>): View<Mat4> | null {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return invertAt(out, out.array, out.offset, a.array, a.offset);
+}
+
+function invertAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+): View<Mat4> | null {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -375,10 +391,18 @@ export function invert(out: View<Mat4>, a: Const<View<Mat4>>): View<Mat4> | null
  * @returns out, or null if the 3x3 part is not invertible
  */
 export function invert3x3(out: View<Mat4>, a: Const<View<Mat4>>): View<Mat4> | null {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return invert3x3At(out, out.array, out.offset, a.array, a.offset);
+}
+
+function invert3x3At(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+): View<Mat4> | null {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -428,10 +452,18 @@ export function invert3x3(out: View<Mat4>, a: Const<View<Mat4>>): View<Mat4> | n
  * @returns out
  */
 export function adjoint(out: View<Mat4>, a: Const<View<Mat4>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return adjointAt(out, out.array, out.offset, a.array, a.offset);
+}
+
+function adjointAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -531,12 +563,21 @@ export function determinant(a: Const<View<Mat4>>): number {
  * @returns out
  */
 export function multiply(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Mat4>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return multiplyAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset);
+}
+
+function multiplyAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat4>>['array'],
+    bOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -604,12 +645,21 @@ export function multiply(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Ma
  * @returns out
  */
 export function multiply3x3(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Mat4>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return multiply3x3At(out, out.array, out.offset, a.array, a.offset, b.array, b.offset);
+}
+
+function multiply3x3At(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat4>>['array'],
+    bOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -664,12 +714,21 @@ export function multiply3x3(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View
  * @returns out
  */
 export function multiply3x3RightTransposed(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Mat4>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return multiply3x3RightTransposedAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset);
+}
+
+function multiply3x3RightTransposedAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat4>>['array'],
+    bOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a00 = aArray[aOffset];
     const a01 = aArray[aOffset + 1];
     const a02 = aArray[aOffset + 2];
@@ -809,12 +868,21 @@ export function crossProductMatrix(out: View<Mat4>, v: Const<View<Vec3>>): View<
  * @returns out
  */
 export function translate(out: View<Mat4>, a: Const<View<Mat4>>, v: Const<View<Vec3>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const vArray = v.array;
-    const vOffset = v.offset;
+    return translateAt(out, out.array, out.offset, a.array, a.offset, v.array, v.offset);
+}
+
+function translateAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    vArray: Const<View<Vec3>>['array'],
+    vOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    vOffset = vOffset | 0;
     const x = vArray[vOffset];
     const y = vArray[vOffset + 1];
     const z = vArray[vOffset + 2];
@@ -923,12 +991,22 @@ export function scale(out: View<Mat4>, a: Const<View<Mat4>>, v: Const<View<Vec3>
  * @returns out
  */
 export function rotate(out: View<Mat4>, a: Const<View<Mat4>>, rad: number, axis: Const<View<Vec3>>): View<Mat4> | null {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const axisArray = axis.array;
-    const axisOffset = axis.offset;
+    return rotateAt(out, out.array, out.offset, a.array, a.offset, rad, axis.array, axis.offset);
+}
+
+function rotateAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    rad: number,
+    axisArray: Const<View<Vec3>>['array'],
+    axisOffset: number,
+): View<Mat4> | null {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    axisOffset = axisOffset | 0;
     let x = axisArray[axisOffset];
     let y = axisArray[axisOffset + 1];
     let z = axisArray[axisOffset + 2];
@@ -1004,10 +1082,19 @@ export function rotate(out: View<Mat4>, a: Const<View<Mat4>>, rad: number, axis:
  * @returns out
  */
 export function rotateX(out: View<Mat4>, a: Const<View<Mat4>>, rad: number): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return rotateXAt(out, out.array, out.offset, a.array, a.offset, rad);
+}
+
+function rotateXAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    rad: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const s = Math.sin(rad);
     const c = Math.cos(rad);
     const a10 = aArray[aOffset + 4];
@@ -1052,10 +1139,19 @@ export function rotateX(out: View<Mat4>, a: Const<View<Mat4>>, rad: number): Vie
  * @returns out
  */
 export function rotateY(out: View<Mat4>, a: Const<View<Mat4>>, rad: number): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return rotateYAt(out, out.array, out.offset, a.array, a.offset, rad);
+}
+
+function rotateYAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    rad: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const s = Math.sin(rad);
     const c = Math.cos(rad);
     const a00 = aArray[aOffset];
@@ -1100,10 +1196,19 @@ export function rotateY(out: View<Mat4>, a: Const<View<Mat4>>, rad: number): Vie
  * @returns out
  */
 export function rotateZ(out: View<Mat4>, a: Const<View<Mat4>>, rad: number): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return rotateZAt(out, out.array, out.offset, a.array, a.offset, rad);
+}
+
+function rotateZAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    rad: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     const s = Math.sin(rad);
     const c = Math.cos(rad);
     const a00 = aArray[aOffset];
@@ -1222,10 +1327,19 @@ export function fromScaling(out: View<Mat4>, v: Const<View<Vec3>>): View<Mat4> {
  * @returns out
  */
 export function fromRotation(out: View<Mat4>, rad: number, axis: Const<View<Vec3>>): View<Mat4> | null {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const axisArray = axis.array;
-    const axisOffset = axis.offset;
+    return fromRotationAt(out, out.array, out.offset, rad, axis.array, axis.offset);
+}
+
+function fromRotationAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    rad: number,
+    axisArray: Const<View<Vec3>>['array'],
+    axisOffset: number,
+): View<Mat4> | null {
+    outOffset = outOffset | 0;
+    axisOffset = axisOffset | 0;
     let x = axisArray[axisOffset];
     let y = axisArray[axisOffset + 1];
     let z = axisArray[axisOffset + 2];
@@ -1450,8 +1564,11 @@ const _fromQuat2_translation: View<Vec3> = { array: [0, 0, 0], offset: 0 };
  * @returns mat4 receiving operation result
  */
 export function fromQuat2(out: View<Mat4>, a: Const<View<Quat2>>): View<Mat4> {
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return fromQuat2At(out, a, a.array, a.offset);
+}
+
+function fromQuat2At(out: View<Mat4>, a: Const<View<Quat2>>, aArray: Const<View<Quat2>>['array'], aOffset: number): View<Mat4> {
+    aOffset = aOffset | 0;
     const _fromQuat2_translationArray = _fromQuat2_translation.array;
     const _fromQuat2_translationOffset = _fromQuat2_translation.offset;
     const bx = -aArray[aOffset];
@@ -1543,10 +1660,19 @@ const _getRotation_scaling: View<Vec3> = { array: [0, 0, 0], offset: 0 };
  * @return out
  */
 export function getRotation(out: View<Quat>, mat: Const<View<Mat4>>): View<Quat> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const matArray = mat.array;
-    const matOffset = mat.offset;
+    return getRotationAt(out, out.array, out.offset, mat, mat.array, mat.offset);
+}
+
+function getRotationAt(
+    out: View<Quat>,
+    outArray: View<Quat>['array'],
+    outOffset: number,
+    mat: Const<View<Mat4>>,
+    matArray: Const<View<Mat4>>['array'],
+    matOffset: number,
+): View<Quat> {
+    outOffset = outOffset | 0;
+    matOffset = matOffset | 0;
     const _getRotation_scalingArray = _getRotation_scaling.array;
     const _getRotation_scalingOffset = _getRotation_scaling.offset;
     getScaling(_getRotation_scaling, mat);
@@ -1607,14 +1733,34 @@ export function getRotation(out: View<Quat>, mat: Const<View<Mat4>>): View<Quat>
  * @returns out_r
  */
 export function decompose(out_r: View<Quat>, out_t: View<Vec3>, out_s: View<Vec3>, mat: Const<View<Mat4>>): View<Quat> {
-    const out_rArray = out_r.array;
-    const out_rOffset = out_r.offset;
-    const out_tArray = out_t.array;
-    const out_tOffset = out_t.offset;
-    const out_sArray = out_s.array;
-    const out_sOffset = out_s.offset;
-    const matArray = mat.array;
-    const matOffset = mat.offset;
+    return decomposeAt(
+        out_r,
+        out_r.array,
+        out_r.offset,
+        out_t.array,
+        out_t.offset,
+        out_s.array,
+        out_s.offset,
+        mat.array,
+        mat.offset,
+    );
+}
+
+function decomposeAt(
+    out_r: View<Quat>,
+    out_rArray: View<Quat>['array'],
+    out_rOffset: number,
+    out_tArray: View<Vec3>['array'],
+    out_tOffset: number,
+    out_sArray: View<Vec3>['array'],
+    out_sOffset: number,
+    matArray: Const<View<Mat4>>['array'],
+    matOffset: number,
+): View<Quat> {
+    out_rOffset = out_rOffset | 0;
+    out_tOffset = out_tOffset | 0;
+    out_sOffset = out_sOffset | 0;
+    matOffset = matOffset | 0;
     out_tArray[out_tOffset] = matArray[matOffset + 12];
     out_tArray[out_tOffset + 1] = matArray[matOffset + 13];
     out_tArray[out_tOffset + 2] = matArray[matOffset + 14];
@@ -1702,14 +1848,24 @@ export function fromRotationTranslationScale(
     v: Const<View<Vec3>>,
     s: Const<View<Vec3>>,
 ): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const qArray = q.array;
-    const qOffset = q.offset;
-    const vArray = v.array;
-    const vOffset = v.offset;
-    const sArray = s.array;
-    const sOffset = s.offset;
+    return fromRotationTranslationScaleAt(out, out.array, out.offset, q.array, q.offset, v.array, v.offset, s.array, s.offset);
+}
+
+function fromRotationTranslationScaleAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    qArray: Const<View<Quat>>['array'],
+    qOffset: number,
+    vArray: Const<View<Vec3>>['array'],
+    vOffset: number,
+    sArray: Const<View<Vec3>>['array'],
+    sOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    qOffset = qOffset | 0;
+    vOffset = vOffset | 0;
+    sOffset = sOffset | 0;
     // Quaternion math
     const x = qArray[qOffset];
     const y = qArray[qOffset + 1];
@@ -1779,16 +1935,39 @@ export function fromRotationTranslationScaleOrigin(
     s: Const<View<Vec3>>,
     o: Const<View<Vec3>>,
 ): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const qArray = q.array;
-    const qOffset = q.offset;
-    const vArray = v.array;
-    const vOffset = v.offset;
-    const sArray = s.array;
-    const sOffset = s.offset;
-    const oArray = o.array;
-    const oOffset = o.offset;
+    return fromRotationTranslationScaleOriginAt(
+        out,
+        out.array,
+        out.offset,
+        q.array,
+        q.offset,
+        v.array,
+        v.offset,
+        s.array,
+        s.offset,
+        o.array,
+        o.offset,
+    );
+}
+
+function fromRotationTranslationScaleOriginAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    qArray: Const<View<Quat>>['array'],
+    qOffset: number,
+    vArray: Const<View<Vec3>>['array'],
+    vOffset: number,
+    sArray: Const<View<Vec3>>['array'],
+    sOffset: number,
+    oArray: Const<View<Vec3>>['array'],
+    oOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    qOffset = qOffset | 0;
+    vOffset = vOffset | 0;
+    sOffset = sOffset | 0;
+    oOffset = oOffset | 0;
     // Quaternion math
     const x = qArray[qOffset];
     const y = qArray[qOffset + 1];
@@ -2323,14 +2502,24 @@ export function orthoZO(
  * @returns out
  */
 export function lookAt(out: View<Mat4>, eye: Const<View<Vec3>>, center: Const<View<Vec3>>, up: Const<View<Vec3>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const eyeArray = eye.array;
-    const eyeOffset = eye.offset;
-    const centerArray = center.array;
-    const centerOffset = center.offset;
-    const upArray = up.array;
-    const upOffset = up.offset;
+    return lookAtAt(out, out.array, out.offset, eye.array, eye.offset, center.array, center.offset, up.array, up.offset);
+}
+
+function lookAtAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    eyeArray: Const<View<Vec3>>['array'],
+    eyeOffset: number,
+    centerArray: Const<View<Vec3>>['array'],
+    centerOffset: number,
+    upArray: Const<View<Vec3>>['array'],
+    upOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    eyeOffset = eyeOffset | 0;
+    centerOffset = centerOffset | 0;
+    upOffset = upOffset | 0;
     let x0: number;
     let x1: number;
     let x2: number;
@@ -2425,14 +2614,24 @@ export function lookAt(out: View<Mat4>, eye: Const<View<Vec3>>, center: Const<Vi
  * @returns out
  */
 export function targetTo(out: View<Mat4>, eye: Const<View<Vec3>>, target: Const<View<Vec3>>, up: Const<View<Vec3>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const eyeArray = eye.array;
-    const eyeOffset = eye.offset;
-    const targetArray = target.array;
-    const targetOffset = target.offset;
-    const upArray = up.array;
-    const upOffset = up.offset;
+    return targetToAt(out, out.array, out.offset, eye.array, eye.offset, target.array, target.offset, up.array, up.offset);
+}
+
+function targetToAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    eyeArray: Const<View<Vec3>>['array'],
+    eyeOffset: number,
+    targetArray: Const<View<Vec3>>['array'],
+    targetOffset: number,
+    upArray: Const<View<Vec3>>['array'],
+    upOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    eyeOffset = eyeOffset | 0;
+    targetOffset = targetOffset | 0;
+    upOffset = upOffset | 0;
     const eyex = eyeArray[eyeOffset];
     const eyey = eyeArray[eyeOffset + 1];
     const eyez = eyeArray[eyeOffset + 2];
@@ -2533,12 +2732,21 @@ export function frob(a: Const<View<Mat4>>): number {
  * @returns out
  */
 export function add(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Mat4>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return addAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset);
+}
+
+function addAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat4>>['array'],
+    bOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     outArray[outOffset] = aArray[aOffset] + bArray[bOffset];
     outArray[outOffset + 1] = aArray[aOffset + 1] + bArray[bOffset + 1];
     outArray[outOffset + 2] = aArray[aOffset + 2] + bArray[bOffset + 2];
@@ -2567,12 +2775,21 @@ export function add(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Mat4>>)
  * @returns out
  */
 export function subtract(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Mat4>>): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return subtractAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset);
+}
+
+function subtractAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat4>>['array'],
+    bOffset: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     outArray[outOffset] = aArray[aOffset] - bArray[bOffset];
     outArray[outOffset + 1] = aArray[aOffset + 1] - bArray[bOffset + 1];
     outArray[outOffset + 2] = aArray[aOffset + 2] - bArray[bOffset + 2];
@@ -2634,12 +2851,22 @@ export function multiplyScalar(out: View<Mat4>, a: Const<View<Mat4>>, b: number)
  * @returns out
  */
 export function multiplyScalarAndAdd(out: View<Mat4>, a: Const<View<Mat4>>, b: Const<View<Mat4>>, scale: number): View<Mat4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return multiplyScalarAndAddAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset, scale);
+}
+
+function multiplyScalarAndAddAt(
+    out: View<Mat4>,
+    outArray: View<Mat4>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat4>>['array'],
+    bOffset: number,
+    scale: number,
+): View<Mat4> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     outArray[outOffset] = aArray[aOffset] + bArray[bOffset] * scale;
     outArray[outOffset + 1] = aArray[aOffset + 1] + bArray[bOffset + 1] * scale;
     outArray[outOffset + 2] = aArray[aOffset + 2] + bArray[bOffset + 2] * scale;
@@ -2699,10 +2926,17 @@ export function exactEquals(a: Const<View<Mat4>>, b: Const<View<Mat4>>): boolean
  * @returns {Boolean} True if the matrices are equal, false otherwise.
  */
 export function equals(a: Const<View<Mat4>>, b: Const<View<Mat4>>): boolean {
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return equalsAt(a.array, a.offset, b.array, b.offset);
+}
+
+function equalsAt(
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+    bArray: Const<View<Mat4>>['array'],
+    bOffset: number,
+): boolean {
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a0 = aArray[aOffset];
     const a1 = aArray[aOffset + 1];
     const a2 = aArray[aOffset + 2];

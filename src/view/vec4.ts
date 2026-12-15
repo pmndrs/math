@@ -516,14 +516,24 @@ export function dot(a: Const<View<Vec4>>, b: Const<View<Vec4>>): number {
  * @returns result
  */
 export function cross(out: View<Vec4>, u: Const<View<Vec4>>, v: Const<View<Vec4>>, w: Const<View<Vec4>>): View<Vec4> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const uArray = u.array;
-    const uOffset = u.offset;
-    const vArray = v.array;
-    const vOffset = v.offset;
-    const wArray = w.array;
-    const wOffset = w.offset;
+    return crossAt(out, out.array, out.offset, u.array, u.offset, v.array, v.offset, w.array, w.offset);
+}
+
+function crossAt(
+    out: View<Vec4>,
+    outArray: View<Vec4>['array'],
+    outOffset: number,
+    uArray: Const<View<Vec4>>['array'],
+    uOffset: number,
+    vArray: Const<View<Vec4>>['array'],
+    vOffset: number,
+    wArray: Const<View<Vec4>>['array'],
+    wOffset: number,
+): View<Vec4> {
+    outOffset = outOffset | 0;
+    uOffset = uOffset | 0;
+    vOffset = vOffset | 0;
+    wOffset = wOffset | 0;
     const A = vArray[vOffset] * wArray[wOffset + 1] - vArray[vOffset + 1] * wArray[wOffset];
     const B = vArray[vOffset] * wArray[wOffset + 2] - vArray[vOffset + 2] * wArray[wOffset];
     const C = vArray[vOffset] * wArray[wOffset + 3] - vArray[vOffset + 3] * wArray[wOffset];

@@ -491,10 +491,18 @@ export function conjugate(out: View<Quat>, a: Const<View<Quat>>): View<Quat> {
  * @returns out
  */
 export function fromMat3(out: View<Quat>, m: Const<View<Mat3>>): View<Quat> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const mArray = m.array;
-    const mOffset = m.offset;
+    return fromMat3At(out, out.array, out.offset, m.array, m.offset);
+}
+
+function fromMat3At(
+    out: View<Quat>,
+    outArray: View<Quat>['array'],
+    outOffset: number,
+    mArray: Const<View<Mat3>>['array'],
+    mOffset: number,
+): View<Quat> {
+    outOffset = outOffset | 0;
+    mOffset = mOffset | 0;
     // Algorithm in Ken Shoemake's article in 1987 SIGGRAPH course notes
     // article "Quaternion Calculus and Fast Animation".
     const fTrace = mArray[mOffset] + mArray[mOffset + 4] + mArray[mOffset + 8];
@@ -549,10 +557,18 @@ export function fromMat4(out: View<Quat>, m: Const<View<Mat4>>): View<Quat> {
  * @returns out
  */
 export function fromEuler(out: View<Quat>, euler: Const<View<Euler>>): View<Quat> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const eulerArray = euler.array;
-    const eulerOffset = euler.offset;
+    return fromEulerAt(out, out.array, out.offset, euler.array, euler.offset);
+}
+
+function fromEulerAt(
+    out: View<Quat>,
+    outArray: View<Quat>['array'],
+    outOffset: number,
+    eulerArray: Const<View<Euler>>['array'],
+    eulerOffset: number,
+): View<Quat> {
+    outOffset = outOffset | 0;
+    eulerOffset = eulerOffset | 0;
     const x = eulerArray[eulerOffset];
     const y = eulerArray[eulerOffset + 1];
     const z = eulerArray[eulerOffset + 2];
@@ -923,14 +939,24 @@ export const setAxes = /* @__PURE__ */ (() => {
  * @returns out
  */
 export function targetTo(out: View<Quat>, eye: Const<View<Vec3>>, target: Const<View<Vec3>>, up: Const<View<Vec3>>): View<Quat> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const eyeArray = eye.array;
-    const eyeOffset = eye.offset;
-    const targetArray = target.array;
-    const targetOffset = target.offset;
-    const upArray = up.array;
-    const upOffset = up.offset;
+    return targetToAt(out, out.array, out.offset, eye.array, eye.offset, target.array, target.offset, up.array, up.offset);
+}
+
+function targetToAt(
+    out: View<Quat>,
+    outArray: View<Quat>['array'],
+    outOffset: number,
+    eyeArray: Const<View<Vec3>>['array'],
+    eyeOffset: number,
+    targetArray: Const<View<Vec3>>['array'],
+    targetOffset: number,
+    upArray: Const<View<Vec3>>['array'],
+    upOffset: number,
+): View<Quat> {
+    outOffset = outOffset | 0;
+    eyeOffset = eyeOffset | 0;
+    targetOffset = targetOffset | 0;
+    upOffset = upOffset | 0;
     const upx = upArray[upOffset];
     const upy = upArray[upOffset + 1];
     const upz = upArray[upOffset + 2];

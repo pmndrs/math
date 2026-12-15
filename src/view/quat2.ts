@@ -203,10 +203,18 @@ export function fromRotation(out: View<Quat2>, q: Const<View<Quat>>): View<Quat2
  * @returns dual quat receiving operation result
  */
 export function fromMat4(out: View<Quat2>, a: Const<View<Mat4>>): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return fromMat4At(out, out.array, out.offset, a.array, a.offset);
+}
+
+function fromMat4At(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    aArray: Const<View<Mat4>>['array'],
+    aOffset: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     // Rotation: extract the quaternion from the (possibly scaled) upper-3x3.
     // Inlined from mat4.getRotation/getScaling so no scratch quat or Vec3 is allocated.
     const is1 =
@@ -519,10 +527,19 @@ export function translate(out: View<Quat2>, a: Const<View<Quat2>>, v: Const<View
  * @returns out
  */
 export function rotateX(out: View<Quat2>, a: Const<View<Quat2>>, rad: number): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return rotateXAt(out, out.array, out.offset, a.array, a.offset, rad);
+}
+
+function rotateXAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    rad: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     let bx = -aArray[aOffset];
     let by = -aArray[aOffset + 1];
     let bz = -aArray[aOffset + 2];
@@ -567,10 +584,19 @@ export function rotateX(out: View<Quat2>, a: Const<View<Quat2>>, rad: number): V
  * @returns out
  */
 export function rotateY(out: View<Quat2>, a: Const<View<Quat2>>, rad: number): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return rotateYAt(out, out.array, out.offset, a.array, a.offset, rad);
+}
+
+function rotateYAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    rad: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     let bx = -aArray[aOffset];
     let by = -aArray[aOffset + 1];
     let bz = -aArray[aOffset + 2];
@@ -615,10 +641,19 @@ export function rotateY(out: View<Quat2>, a: Const<View<Quat2>>, rad: number): V
  * @returns out
  */
 export function rotateZ(out: View<Quat2>, a: Const<View<Quat2>>, rad: number): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return rotateZAt(out, out.array, out.offset, a.array, a.offset, rad);
+}
+
+function rotateZAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    rad: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
     let bx = -aArray[aOffset];
     let by = -aArray[aOffset + 1];
     let bz = -aArray[aOffset + 2];
@@ -663,12 +698,21 @@ export function rotateZ(out: View<Quat2>, a: Const<View<Quat2>>, rad: number): V
  * @returns out
  */
 export function rotateByQuatAppend(out: View<Quat2>, a: Const<View<Quat2>>, q: Const<View<Quat>>): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const qArray = q.array;
-    const qOffset = q.offset;
+    return rotateByQuatAppendAt(out, out.array, out.offset, a.array, a.offset, q.array, q.offset);
+}
+
+function rotateByQuatAppendAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    qArray: Const<View<Quat>>['array'],
+    qOffset: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    qOffset = qOffset | 0;
     const qx = qArray[qOffset];
     const qy = qArray[qOffset + 1];
     const qz = qArray[qOffset + 2];
@@ -702,12 +746,21 @@ export function rotateByQuatAppend(out: View<Quat2>, a: Const<View<Quat2>>, q: C
  * @returns out
  */
 export function rotateByQuatPrepend(out: View<Quat2>, q: Const<View<Quat>>, a: Const<View<Quat2>>): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const qArray = q.array;
-    const qOffset = q.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
+    return rotateByQuatPrependAt(out, out.array, out.offset, q.array, q.offset, a.array, a.offset);
+}
+
+function rotateByQuatPrependAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    qArray: Const<View<Quat>>['array'],
+    qOffset: number,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    qOffset = qOffset | 0;
+    aOffset = aOffset | 0;
     const qx = qArray[qOffset];
     const qy = qArray[qOffset + 1];
     const qz = qArray[qOffset + 2];
@@ -742,12 +795,23 @@ export function rotateByQuatPrepend(out: View<Quat2>, q: Const<View<Quat>>, a: C
  * @returns out
  */
 export function rotateAroundAxis(out: View<Quat2>, a: Const<View<Quat2>>, axis: Const<View<Vec3>>, rad: number): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const axisArray = axis.array;
-    const axisOffset = axis.offset;
+    return rotateAroundAxisAt(out, out.array, out.offset, a, a.array, a.offset, axis.array, axis.offset, rad);
+}
+
+function rotateAroundAxisAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    a: Const<View<Quat2>>,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    axisArray: Const<View<Vec3>>['array'],
+    axisOffset: number,
+    rad: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    axisOffset = axisOffset | 0;
     //Special case for rad = 0
     if (Math.abs(rad) < EPSILON) {
         return copy(out, a);
@@ -822,12 +886,21 @@ export function add(out: View<Quat2>, a: Const<View<Quat2>>, b: Const<View<Quat2
  * @returns out
  */
 export function multiply(out: View<Quat2>, a: Const<View<Quat2>>, b: Const<View<Quat2>>): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return multiplyAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset);
+}
+
+function multiplyAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    bArray: Const<View<Quat2>>['array'],
+    bOffset: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const ax0 = aArray[aOffset];
     const ay0 = aArray[aOffset + 1];
     const az0 = aArray[aOffset + 2];
@@ -917,12 +990,22 @@ export function dot(a: Const<View<Quat2>>, b: Const<View<Quat2>>): number {
  * @returns out
  */
 export function lerp(out: View<Quat2>, a: Const<View<Quat2>>, b: Const<View<Quat2>>, t: number): View<Quat2> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return lerpAt(out, out.array, out.offset, a.array, a.offset, b.array, b.offset, t);
+}
+
+function lerpAt(
+    out: View<Quat2>,
+    outArray: View<Quat2>['array'],
+    outOffset: number,
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    bArray: Const<View<Quat2>>['array'],
+    bOffset: number,
+    t: number,
+): View<Quat2> {
+    outOffset = outOffset | 0;
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const mt = 1 - t;
     // dot of the real (rotation) parts, matching quat2.dot
     if (
@@ -1132,10 +1215,17 @@ export function exactEquals(a: Const<View<Quat2>>, b: Const<View<Quat2>>): boole
  * @returns true if the dual quats are equal, false otherwise.
  */
 export function equals(a: Const<View<Quat2>>, b: Const<View<Quat2>>): boolean {
-    const aArray = a.array;
-    const aOffset = a.offset;
-    const bArray = b.array;
-    const bOffset = b.offset;
+    return equalsAt(a.array, a.offset, b.array, b.offset);
+}
+
+function equalsAt(
+    aArray: Const<View<Quat2>>['array'],
+    aOffset: number,
+    bArray: Const<View<Quat2>>['array'],
+    bOffset: number,
+): boolean {
+    aOffset = aOffset | 0;
+    bOffset = bOffset | 0;
     const a0 = aArray[aOffset];
     const a1 = aArray[aOffset + 1];
     const a2 = aArray[aOffset + 2];

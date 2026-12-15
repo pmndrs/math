@@ -1073,12 +1073,23 @@ const _rotateTowards_axis: View<Vec3> = { array: [0, 0, 0], offset: 0 };
  * @returns out
  */
 export function rotateTowards(out: View<Vec3>, from: Const<View<Vec3>>, to: Const<View<Vec3>>, maxAngle: number): View<Vec3> {
-    const outArray = out.array;
-    const outOffset = out.offset;
-    const fromArray = from.array;
-    const fromOffset = from.offset;
-    const toArray = to.array;
-    const toOffset = to.offset;
+    return rotateTowardsAt(out, out.array, out.offset, from, from.array, from.offset, to.array, to.offset, maxAngle);
+}
+
+function rotateTowardsAt(
+    out: View<Vec3>,
+    outArray: View<Vec3>['array'],
+    outOffset: number,
+    from: Const<View<Vec3>>,
+    fromArray: Const<View<Vec3>>['array'],
+    fromOffset: number,
+    toArray: Const<View<Vec3>>['array'],
+    toOffset: number,
+    maxAngle: number,
+): View<Vec3> {
+    outOffset = outOffset | 0;
+    fromOffset = fromOffset | 0;
+    toOffset = toOffset | 0;
     const _rotateTowards_axisArray = _rotateTowards_axis.array;
     const _rotateTowards_axisOffset = _rotateTowards_axis.offset;
     const fx = fromArray[fromOffset];

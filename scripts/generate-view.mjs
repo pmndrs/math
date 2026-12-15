@@ -4,6 +4,11 @@
 // that declares a tuple type gets a sibling in src/view with the same functions, where each tuple
 // operand is a view and each `tuple[i]` becomes `array[offset + i]`.
 //
+// A function too large for V8 to inline is emitted in two parts: a small function that reads each
+// view's array and offset, and a body that takes them as arguments. The small one inlines into
+// its caller, where the class of the view is known. Read inside the large body, objects of many
+// classes, such as one cursor class per ECS field, would make every one of those reads slow.
+//
 // The transform is driven by the type checker and refuses to emit anything it cannot account for.
 // Every tuple typed expression must be used in a way listed in checkUsage, so a new pattern in
 // core fails generation with a location, never silently produces a wrong body.
@@ -152,14 +157,101 @@ function generateModule({ name, source }, { checker, tupleAliases, generated, er
         const declaredTuple = isTupleType(checker, checker.getTypeOfSymbolAtLocation(symbol, declaration));
         const inside = declaration.pos >= scope.owner.body.pos && declaration.end <= scope.owner.body.end;
         const isConst = ts.isVariableDeclaration(declaration) && (declaration.parent.flags & ts.NodeFlags.Const) !== 0 && !inside;
-        if (!declaredTuple || !(ts.isParameter(declaration) || isConst)) return inline;
+        if (!declaredTuple || !(ts.isParameter(declaration) || isConst)) {
+            scopes[0].whole.add(symbol);
+            return inline;
+        }
 
+        // A nested function reads the fields of the view itself
+        if (scope !== scopes[0]) scopes[0].whole.add(symbol);
         let hoisted = scope.hoisted.get(symbol);
         if (!hoisted) {
-            hoisted = { name: node.text, array: unusedName(`${node.text}Array`), offset: unusedName(`${node.text}Offset`) };
+            hoisted = {
+                name: node.text,
+                array: unusedName(`${node.text}Array`),
+                offset: unusedName(`${node.text}Offset`),
+                declaration,
+            };
             scope.hoisted.set(symbol, hoisted);
         }
         return hoisted;
+    };
+
+    /** Notes a name used as a value, which a split body must then still be given. */
+    const noteWhole = (node) => {
+        const symbol = ts.isShorthandPropertyAssignment(node.parent)
+            ? checker.getShorthandAssignmentValueSymbol(node.parent)
+            : checker.getSymbolAtLocation(node);
+        if (symbol) scopes[0].whole.add(symbol);
+    };
+
+    /** Renders a function body and returns it with the views it reads once, in parameter order. */
+    const renderBody = (block) => {
+        scopes.push({ owner: block.parent, hoisted: new Map(), whole: new Set() });
+        const body = stitch(block);
+        const { hoisted, whole } = scopes.pop();
+        if (scopes.length === 0) allocated.clear();
+        const parameters = block.parent.parameters.map((parameter) => parameter.name.getText(source));
+        const ordered = [...hoisted.values()].sort((a, b) => rank(parameters, a.name) - rank(parameters, b.name));
+        return { body, hoisted: ordered, whole };
+    };
+
+    const readLines = (hoisted) =>
+        hoisted.flatMap((view) => [`const ${view.array} = ${view.name}.array;`, `const ${view.offset} = ${view.name}.offset;`]);
+
+    /**
+     * Renders a top level function. One too large to inline becomes a small function that reads
+     * its views and a body that is handed each array and offset. The body first turns each offset
+     * into an integer. Without that, arithmetic on an offset passed in is slower than on one read
+     * from a field.
+     */
+    const renderFunction = (node) => {
+        let head = '';
+        let position = node.getStart(source);
+        ts.forEachChild(node, (child) => {
+            if (child === node.body) return;
+            head += text.slice(position, child.getStart(source)) + render(child);
+            position = child.end;
+        });
+        head += text.slice(position, node.body.getStart(source));
+
+        const { body, hoisted, whole } = renderBody(node.body);
+        const passed = hoisted.filter((view) => view.declaration.parent === node);
+        const plain = node.parameters.every(
+            (parameter) => ts.isIdentifier(parameter.name) && !parameter.dotDotDotToken && parameter.type,
+        );
+        const required = passed.every((view) => !view.declaration.questionToken && !view.declaration.initializer);
+        if (!isTooLargeToInline(node.body) || passed.length === 0 || node.typeParameters || !plain || !required) {
+            return hoisted.length === 0 ? head + body : `${head}{\n${readLines(hoisted).join('\n')}${body.slice(1)}`;
+        }
+
+        let name = `${node.name.text}At`;
+        while (taken.has(name)) name += '_';
+        taken.add(name);
+
+        const parameters = [];
+        const values = [];
+        for (const parameter of node.parameters) {
+            const local = parameter.name.text;
+            const type = renderType(parameter.type);
+            if (whole.has(checker.getSymbolAtLocation(parameter.name))) {
+                parameters.push(`${local}: ${type}${parameter.questionToken ? ' | undefined' : ''}`);
+                values.push(local);
+            }
+            const view = passed.find((entry) => entry.declaration === parameter);
+            if (!view) continue;
+            parameters.push(`${view.array}: (${type})['array']`, `${view.offset}: number`);
+            values.push(`${local}.array`, `${local}.offset`);
+        }
+        const lines = [
+            ...passed.map((view) => `${view.offset} = ${view.offset} | 0;`),
+            ...readLines(hoisted.filter((view) => !passed.includes(view))),
+        ];
+        const result = node.type ? `: ${renderType(node.type)}` : '';
+        return [
+            `${head}{\nreturn ${name}(${values.join(', ')});\n}`,
+            `function ${name}(${parameters.join(', ')})${result} {\n${lines.join('\n')}${body.slice(1)}`,
+        ].join('\n\n');
     };
 
     const renderIndex = (offset, argument) => {
@@ -230,21 +322,13 @@ function generateModule({ name, source }, { checker, tupleAliases, generated, er
         }
 
         // A function body opens with the locals its views were hoisted into
+        if (ts.isFunctionDeclaration(node) && node.parent === source && node.body) return renderFunction(node);
         if (ts.isBlock(node) && ts.isFunctionLike(node.parent) && node.parent.body === node) {
-            scopes.push({ owner: node.parent, hoisted: new Map() });
-            const body = stitch(node);
-            const { hoisted } = scopes.pop();
-            if (scopes.length === 0) allocated.clear();
-            if (hoisted.size === 0) return body;
-            const parameters = node.parent.parameters.map((parameter) => parameter.name.getText(source));
-            const ordered = [...hoisted.values()].sort((a, b) => rank(parameters, a.name) - rank(parameters, b.name));
-            const lines = ordered.flatMap((view) => [
-                `const ${view.array} = ${view.name}.array;`,
-                `const ${view.offset} = ${view.name}.offset;`,
-            ]);
-            return `{\n${lines.join('\n')}${body.slice(1)}`;
+            const { body, hoisted } = renderBody(node);
+            return hoisted.length === 0 ? body : `{\n${readLines(hoisted).join('\n')}${body.slice(1)}`;
         }
 
+        if (scopes.length > 0 && ts.isIdentifier(node) && !isDeclarationName(node)) noteWhole(node);
         if (ts.isExpression(node) && !isDeclarationName(node) && isTuple(node)) checkUsage(node);
         return stitch(node);
     };
@@ -383,6 +467,22 @@ function isArithmetic(node) {
         kind === ts.SyntaxKind.AsteriskToken ||
         kind === ts.SyntaxKind.SlashToken
     );
+}
+
+/**
+ * V8 does not inline a function whose bytecode is over 460 bytes. This estimates that from the
+ * source by counting element accesses and operators once and calls twice, and 75 is where the
+ * limit falls across the functions in core.
+ */
+function isTooLargeToInline(body) {
+    let size = 0;
+    const visit = (node) => {
+        if (ts.isElementAccessExpression(node) || ts.isBinaryExpression(node) || ts.isPrefixUnaryExpression(node)) size++;
+        if (ts.isCallExpression(node)) size += 2;
+        ts.forEachChild(node, visit);
+    };
+    visit(body);
+    return size >= 75;
 }
 
 function rank(parameters, name) {
