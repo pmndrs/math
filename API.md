@@ -13,6 +13,7 @@ overview, installation, and examples, see the [README](./README.md).
 - [`math/noise`](#api-math-noise) — Perlin, simplex & worley noise, plus fractal helpers
 - [`math/color`](#api-math-color) — Color & colorspace utilities
 - [`math/ik`](#api-math-ik) — Inverse kinematics
+- [`math/view`](#api-math-view) — The core functions over views into packed arrays
 
 ---
 
@@ -1642,3 +1643,29 @@ import { fabrik3 } from 'math/ik';
 - `fabrik3.getBoneDirection(out: Vec3, chain: Chain3, index: number): Vec3` — Writes the unit direction of bone `index`, from its start toward its end, into `out`.
 - `fabrik3.getBoneRotation(out: Quat, chain: Chain3, index: number, up: Vec3): Quat` — Writes the rotation taking `up` onto the direction of bone `index` into `out`.
 - `fabrik3.isReachable(chain: Chain3, target: Vec3): boolean` — Whether `target` is within reach of the chain's base, so a solve can place the effector exactly on it.
+
+<a id="api-math-view"></a>
+
+## `math/view`
+
+**Types**
+
+- `type View<T> = { array: MutableArrayLike<number>; offset: number; [tuple]?: T; }` — A tuple that lives inside a larger array: `T`'s elements start at `array[offset]`.
+
+**Operations**
+
+- <a id="view"></a>`view<T>(array: MutableArrayLike<number>, offset = 0): View<T>` — Creates a view of the tuple that starts at `array[offset]`
+
+Every function in the namespaces below is also exported from `math/view`, with the same name and argument order. Each tuple it takes or returns is a `View` of that tuple, and every other argument is unchanged:
+
+```ts
+import { vec3 } from 'math';
+vec3.add(out: Vec3, a: Const<Vec3>, b: Const<Vec3>): Vec3
+
+import { vec3 } from 'math/view';
+vec3.add(out: View<Vec3>, a: Const<View<Vec3>>, b: Const<View<Vec3>>): View<Vec3>
+```
+
+Functions that create a tuple, like `vec3.create()`, return a view over a new array. The tuple types, `Const` and `MutableArrayLike` are exported as well.
+
+[`euler`](#api-math-euler) [`mat2`](#api-math-mat2) [`mat2d`](#api-math-mat2d) [`mat3`](#api-math-mat3) [`mat4`](#api-math-mat4) [`polar`](#api-math-polar) [`quat`](#api-math-quat) [`quat2`](#api-math-quat2) [`spherical`](#api-math-spherical) [`vec2`](#api-math-vec2) [`vec3`](#api-math-vec3) [`vec4`](#api-math-vec4)

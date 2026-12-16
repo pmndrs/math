@@ -229,6 +229,27 @@ const API_GROUP_DESCRIPTIONS = {
   "math/noise": "Perlin, simplex & worley noise, plus fractal helpers",
   "math/color": "Color & colorspace utilities",
   "math/ik": "Inverse kinematics",
+  "math/view": "The core functions over views into packed arrays",
+};
+
+// entrypoints that repeat another entrypoint's namespaces with different
+// argument types. Their namespaces are not listed a second time: the reference
+// states the rule and links to the mirrored listings. Keyed by import specifier.
+const API_MIRRORS = {
+  "math/view": {
+    of: "math",
+    rule: `Every function in the namespaces below is also exported from \`math/view\`, with the same name and argument order. Each tuple it takes or returns is a \`View\` of that tuple, and every other argument is unchanged:
+
+\`\`\`ts
+import { vec3 } from 'math';
+vec3.add(out: Vec3, a: Const<Vec3>, b: Const<Vec3>): Vec3
+
+import { vec3 } from 'math/view';
+vec3.add(out: View<Vec3>, a: Const<View<Vec3>>, b: Const<View<Vec3>>): View<Vec3>
+\`\`\`
+
+Functions that create a tuple, like \`vec3.create()\`, return a view over a new array. The tuple types, \`Const\` and \`MutableArrayLike\` are exported as well.`,
+  },
 };
 
 // the generated full reference lives in a separate file so the README stays a
@@ -255,7 +276,10 @@ function renderApiGroups() {
     const contents = [
       ...api.namespaces.map((ns) => ({
         name: ns.name,
-        anchor: namespaceSlug(specifier, ns.name),
+        anchor: namespaceSlug(
+          API_MIRRORS[specifier]?.of ?? specifier,
+          ns.name,
+        ),
       })),
       ...api.topItems
         .filter((it) => it.kind === "value")
@@ -373,15 +397,32 @@ function generateApiDocs() {
 
     // top-level members (types + flat re-exported functions). Value items get a
     // stable anchor so <ApiGroups /> chips (e.g. `fbm`, `circumcircle`) resolve.
-    const topMembers = api.topItems.map((it) =>
-      resolveMember(it.name, it.kind, it.file, null),
-    );
+    // a mirror lists only what it declares itself, not what it re-exports
+    const mirror = API_MIRRORS[specifier];
+    const topMembers = api.topItems
+      .filter(
+        (it) =>
+          !mirror ||
+          (it.file && path.dirname(it.file) === path.dirname(indexFile)),
+      )
+      .map((it) => resolveMember(it.name, it.kind, it.file, null));
     if (topMembers.length > 0) {
       out += renderMemberSections(topMembers, {
         prefix: "",
         anchorFor: (m) =>
           m.kind === "type" ? null : generateAnchor(`\`${m.name}\``),
       });
+    }
+
+    // a mirror links to the namespaces it repeats in place of listing them
+    if (mirror) {
+      const links = api.namespaces
+        .map(
+          (ns) => `[\`${ns.name}\`](#${namespaceSlug(mirror.of, ns.name)})`,
+        )
+        .join(" ");
+      out += `${mirror.rule}\n\n${links}\n\n`;
+      continue;
     }
 
     // one section per namespace; skip type members already surfaced at the top level

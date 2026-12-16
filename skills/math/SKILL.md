@@ -61,6 +61,7 @@ Deliver the implementation with its assumptions, complexity, edge cases, and foc
 Marshal in, compute, marshal out — and allocate on neither crossing. Keep the scratch `math` types at module scope, fill them from the other library's values, run the algorithm as plain `math` calls, then write the results back. The seam is a few lines at each end of a function; everything between them is flat data.
 
 - **Marshal with whatever writes into memory you already own.** For flat buffers — an instanced attribute, a packed particle array — that's `vec3.fromBuffer(out, buffer, i * 3)` and `vec3.toBuffer(buffer, v, i * 3)` (also on `vec2`, `vec4`, `quat`), or `buffer.set(m, i * 16)` for a whole matrix, since `TypedArray.set` takes any array-like.
+- **Run in place on packed buffers with `math/view`.** When many tuples sit side by side in one array, such as an ECS column or an instanced attribute, `math/view` has the core functions again over views: plain `{ array, offset }` objects. `vec3.add(p, p, v)` reads and writes the buffer directly, with nothing to marshal. Create each view once per walk with `view<Vec3>(array)` and move it by writing `offset`. A view allocated per element costs more than copying the tuple out and back.
 - **State that crosses a worker, Wasm, or GPU boundary lives in a typed array from the start.** A plain-array `Vec3` can't be transferred or shared, so back the long-lived data with `Float32Array` / `SharedArrayBuffer` at creation and marshal at the edges.
 
 ### three.js

@@ -16,6 +16,7 @@ All notable changes to `math` are listed here. Versions follow [semver](https://
 ### Added
 
 - `Const<T>`: functions accept readonly inputs, so `as const` tuples and frozen data can be passed without casts. ([#55](https://github.com/pmndrs/math/pull/55))
+- `math/view`: every core function again, over views into packed arrays. A `View<T>` is `{ array, offset }`, so `vec3.add(p, p, v)` reads and writes tuples stored side by side in one buffer without copying them out. Generated from `src/core` by `pnpm generate`. ([#96](https://github.com/pmndrs/math/pull/96))
 - `wrap(value, min, max)`, which loops a value into `[min, max)`. ([#70](https://github.com/pmndrs/math/pull/70))
 - `smoothstep` and `smootherstep`, in GLSL argument order. ([#61](https://github.com/pmndrs/math/pull/61))
 - `euler.clone` and `euler.copy`. ([#62](https://github.com/pmndrs/math/pull/62))
