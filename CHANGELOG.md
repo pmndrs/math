@@ -15,6 +15,7 @@ All notable changes to `math` are listed here. Versions follow [semver](https://
 
 ### Added
 
+- `easing.hermite(t, startSlope, endSlope)` for cubic easing with adjustable endpoint slopes. ([#24](https://github.com/pmndrs/math/issues/24))
 - `Const<T>`: functions accept readonly inputs, so `as const` tuples and frozen data can be passed without casts. ([#55](https://github.com/pmndrs/math/pull/55))
 - `math/view`: every core function again, over views into packed arrays. A `View<T>` is `{ array, offset }`, so `vec3.add(p, p, v)` reads and writes tuples stored side by side in one buffer without copying them out. Generated from `src/core` by `pnpm generate`. ([#96](https://github.com/pmndrs/math/pull/96))
 - `wrap(value, min, max)`, which loops a value into `[min, max)`. ([#70](https://github.com/pmndrs/math/pull/70))
