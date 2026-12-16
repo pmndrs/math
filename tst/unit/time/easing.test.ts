@@ -40,6 +40,20 @@ describe('easing', () => {
         });
     });
 
+    describe('hermite', () => {
+        it('reproduces the cubic easings with opposite endpoint slopes', () => {
+            for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+                expect(easing.hermite(t, 0, 3)).toBeCloseTo(easing.cubicIn(t));
+                expect(easing.hermite(t, 3, 0)).toBeCloseTo(easing.cubicOut(t));
+            }
+        });
+
+        it('allows overshoot with a negative end slope', () => {
+            expect(easing.hermite(0.75, 2, -1)).toBeGreaterThan(1);
+            expect(easing.hermite(1, 2, -1)).toBe(1);
+        });
+    });
+
     describe('exp', () => {
         it('should equal 1 at t = 0', () => {
             expect(easing.exp(0)).toBe(1);

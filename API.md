@@ -1128,6 +1128,7 @@ import { easing } from 'math/time';
 
 - `easing.exp(t: number)`
 - `easing.linear(t: number)`
+- `easing.hermite(t: number, startSlope: number, endSlope: number)` — Cubic easing from 0 to 1. Slopes of `0, 0` give smoothstep on the unit interval, `1, 1` gives linear motion, and a negative end slope allows overshoot.
 - `easing.sineIn(x: number)`
 - `easing.sineOut(x: number)`
 - `easing.sineInOut(x: number)`
