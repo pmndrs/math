@@ -1029,6 +1029,8 @@ import { triangle2 } from 'math/shapes';
 
 - `triangle2.signedArea(a: Vec2, b: Vec2, c: Vec2): number` — Returns the signed area of the triangle (a, b, c). The result is positive when
 - `triangle2.area(a: Vec2, b: Vec2, c: Vec2): number` — Returns the (non-negative) area of the triangle (a, b, c).
+- `triangle2.bisect(out: number[], a: Vec2, b: Vec2, c: Vec2): number[]` — Splits the triangle from a to the midpoint of bc, preserving winding.
+- `triangle2.subdivide(out: number[], a: Vec2, b: Vec2, c: Vec2): number[]` — Joins the edge midpoints to form four triangles with the original winding.
 - `triangle2.centroid(out: Vec2, a: Vec2, b: Vec2, c: Vec2): Vec2` — Computes the centroid of the triangle (a, b, c).
 - `triangle2.bounds(out: Box2, a: Vec2, b: Vec2, c: Vec2): Box2` — Computes the axis-aligned bounding box of the triangle (a, b, c).
 

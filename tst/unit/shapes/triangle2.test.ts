@@ -21,6 +21,27 @@ describe('triangle2', () => {
         });
     });
 
+    describe('subdivision', () => {
+        it('bisects from the first vertex to the opposite midpoint', () => {
+            const out: number[] = [];
+            expect(triangle2.bisect(out, a, b, c)).toBe(out);
+            expect(out).toEqual([0, 0, 4, 0, 2, 1.5, 0, 0, 2, 1.5, 0, 3]);
+        });
+
+        it('returns four equal-area triangles with the original winding', () => {
+            const out: number[] = [];
+            expect(triangle2.subdivide(out, a, c, b)).toBe(out);
+            expect(out).toHaveLength(24);
+            for (let i = 0; i < out.length; i += 6) {
+                const p: [number, number] = [out[i], out[i + 1]];
+                const q: [number, number] = [out[i + 2], out[i + 3]];
+                const r: [number, number] = [out[i + 4], out[i + 5]];
+                expect(triangle2.signedArea(p, q, r)).toBeCloseTo(-1.5);
+            }
+            expect(out.slice(18)).toEqual([0, 1.5, 2, 1.5, 2, 0]);
+        });
+    });
+
     describe('area', () => {
         it('is non-negative regardless of winding', () => {
             expect(triangle2.area(a, b, c)).toBeCloseTo(6);
