@@ -29,6 +29,60 @@ export function area(a: Const<Vec2>, b: Const<Vec2>, c: Const<Vec2>): number {
 }
 
 /**
+ * Splits the triangle from a to the midpoint of bc, preserving winding.
+ * Pass the desired split vertex first, rotating the other two in order.
+ *
+ * @param out two packed triangles, each stored as [x0, y0, x1, y1, x2, y2].
+ * @param a the split vertex.
+ * @param b the second vertex.
+ * @param c the third vertex.
+ * @returns out.
+ */
+export function bisect(out: number[], a: Const<Vec2>, b: Const<Vec2>, c: Const<Vec2>): number[] {
+    for (let i = 0; i < 2; i++) {
+        const mid = (b[i] + c[i]) / 2;
+        out[i] = a[i];
+        out[2 + i] = b[i];
+        out[4 + i] = mid;
+        out[6 + i] = a[i];
+        out[8 + i] = mid;
+        out[10 + i] = c[i];
+    }
+    return out;
+}
+
+/**
+ * Joins the edge midpoints to form four triangles with the original winding.
+ * The three corner triangles at a, b and c precede the central triangle.
+ *
+ * @param out four packed triangles, each stored as [x0, y0, x1, y1, x2, y2].
+ * @param a the first vertex.
+ * @param b the second vertex.
+ * @param c the third vertex.
+ * @returns out.
+ */
+export function subdivide(out: number[], a: Const<Vec2>, b: Const<Vec2>, c: Const<Vec2>): number[] {
+    for (let i = 0; i < 2; i++) {
+        const ab = (a[i] + b[i]) / 2;
+        const bc = (b[i] + c[i]) / 2;
+        const ca = (c[i] + a[i]) / 2;
+        out[i] = a[i];
+        out[2 + i] = ab;
+        out[4 + i] = ca;
+        out[6 + i] = b[i];
+        out[8 + i] = bc;
+        out[10 + i] = ab;
+        out[12 + i] = c[i];
+        out[14 + i] = ca;
+        out[16 + i] = bc;
+        out[18 + i] = ab;
+        out[20 + i] = bc;
+        out[22 + i] = ca;
+    }
+    return out;
+}
+
+/**
  * Computes the centroid of the triangle (a, b, c).
  *
  * @param out the output vector to store the result.
