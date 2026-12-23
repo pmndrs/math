@@ -2,7 +2,7 @@
 
 All notable changes to `math` are listed here. Versions follow [semver](https://semver.org); while the version is `0.x`, minor releases can include breaking changes, and those are called out first.
 
-## 0.2.0 - Unreleased
+## 0.2.0 - 2026-12-23
 
 ### Breaking
 
@@ -15,15 +15,15 @@ All notable changes to `math` are listed here. Versions follow [semver](https://
 
 ### Added
 
-- `easing.hermite(t, startSlope, endSlope)` for cubic easing with adjustable endpoint slopes. ([#24](https://github.com/pmndrs/math/issues/24))
 - `Const<T>`: functions accept readonly inputs, so `as const` tuples and frozen data can be passed without casts. ([#55](https://github.com/pmndrs/math/pull/55))
 - `math/view`: every core function again, over views into packed arrays. A `View<T>` is `{ array, offset }`, so `vec3.add(p, p, v)` reads and writes tuples stored side by side in one buffer without copying them out. Generated from `src/core` by `pnpm generate`. ([#96](https://github.com/pmndrs/math/pull/96))
 - `wrap(value, min, max)`, which loops a value into `[min, max)`. ([#70](https://github.com/pmndrs/math/pull/70))
-- `smoothstep` and `smootherstep`, in GLSL argument order. ([#61](https://github.com/pmndrs/math/pull/61))
+- `smoothstep` and `smootherstep`, in GLSL argument order. Equal edges give a step instead of `NaN`. ([#61](https://github.com/pmndrs/math/pull/61), [#65](https://github.com/pmndrs/math/pull/65))
 - `euler.clone` and `euler.copy`. ([#62](https://github.com/pmndrs/math/pull/62))
 - `quat.targetTo`, the rotation that looks from `eye` toward `target`. ([#69](https://github.com/pmndrs/math/pull/69))
 - `mat4.perspectiveReverseZ`, a reverse-Z `[0, 1]` projection where `far` can be `Infinity`. ([#78](https://github.com/pmndrs/math/pull/78))
 - `vec2.bezier` and `vec2.hermite`. ([#90](https://github.com/pmndrs/math/pull/90))
+- `easing.hermite(t, startSlope, endSlope)` for cubic easing with adjustable endpoint slopes. ([#97](https://github.com/pmndrs/math/pull/97))
 - `random.inCircle` and `random.inSphere`. ([#64](https://github.com/pmndrs/math/pull/64))
 - `circle.setFromPoints` and `sphere.setFromPoints`. ([#66](https://github.com/pmndrs/math/pull/66))
 - `clone`, `copy`, `set`, `exactEquals`, `equals`, `expandByPoint`, `union` and `containsPoint` for `circle` and `sphere`, plus `circle.intersectsCircle` and `sphere.intersectsSphere`. ([#77](https://github.com/pmndrs/math/pull/77))
@@ -35,13 +35,12 @@ All notable changes to `math` are listed here. Versions follow [semver](https://
 - `remapClamp` clamps correctly when the output range is inverted (`outLow > outHigh`); it used to return `outLow` for every input. ([#88](https://github.com/pmndrs/math/pull/88))
 - `quat.getAngle` and `quat.getAxisAngle` no longer return `NaN` when rounding pushes their `acos` input just past 1. ([#86](https://github.com/pmndrs/math/pull/86))
 - `vec3.slerp` returns the shared direction instead of `NaN` when both inputs are equal. ([#83](https://github.com/pmndrs/math/pull/83))
-- `smoothstep` and `smootherstep` act as a step at `edge0` instead of returning `NaN` when the edges are equal. ([#65](https://github.com/pmndrs/math/pull/65))
 - `polar` and `spherical` `normalize` keep a radius of 0 at 0 instead of setting it to 1. ([#63](https://github.com/pmndrs/math/pull/63))
-- `wrap` and `repeat` return values that are already in range unchanged, bit for bit. ([#74](https://github.com/pmndrs/math/pull/74))
 
 ### Performance
 
 - Faster `remapClamp`, with identical results. ([#91](https://github.com/pmndrs/math/pull/91))
+- Faster springs and `simplex2d`, with identical results. ([#85](https://github.com/pmndrs/math/pull/85))
 - Faster `round`, with identical results. ([#76](https://github.com/pmndrs/math/pull/76))
 - Faster `wrapAngle` and `deltaAngle`. ([#73](https://github.com/pmndrs/math/pull/73), [#75](https://github.com/pmndrs/math/pull/75))
 - Faster `euler` operations with the numeric order. ([#79](https://github.com/pmndrs/math/pull/79))
