@@ -455,6 +455,13 @@ export function intersectsSegment(vertices: readonly number[], n: number, a: Con
         // Proper segment intersection via perp products (sign-of-area test).
         const a1 = abx * (dy - ay) - aby * (dx - ax); // (b-a) x (d-a)
         const a2 = abx * (cy - ay) - aby * (cx - ax); // (b-a) x (c-a)
+
+        // The segment passes exactly through vertex c, so neither adjacent edge crosses it properly.
+        if (a2 === 0) {
+            const t = abx * (cx - ax) + aby * (cy - ay);
+            if (t > 0 && t < abx * abx + aby * aby) return true;
+        }
+
         if (a1 * a2 < 0) {
             const cdx = dx - cx;
             const cdy = dy - cy;
