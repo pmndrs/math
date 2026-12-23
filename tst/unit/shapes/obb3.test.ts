@@ -347,6 +347,23 @@ describe('obb3', () => {
             expectMatchesReference(result, obb, matrix);
         });
 
+        it('mirrors a rotated box', () => {
+            const obbRotation = quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 6);
+            const obb = obb3.create();
+            obb3.setFromCenterHalfExtentsQuaternion(obb, [0, 0, 0], [3, 1, 1], obbRotation);
+
+            const matrix = mat4.fromScaling(mat4.create(), [-1, 1, 1]);
+            const result = obb3.applyMatrix4(obb3.create(), obb, matrix);
+
+            // a point near the end of the long axis stays inside once both are mirrored
+            const x = 2.9 * Math.cos(Math.PI / 6);
+            const y = 2.9 * Math.sin(Math.PI / 6);
+            expect(obb3.containsPoint(obb, [x, y, 0])).toBe(true);
+            expect(obb3.containsPoint(result, [-x, y, 0])).toBe(true);
+            expect(obb3.containsPoint(result, [x, y, 0])).toBe(false);
+            expect(mat3.determinant(result.rotation)).toBeCloseTo(1);
+        });
+
         it('supports transforming in place (out === obb)', () => {
             const obbRotation = quat.create();
             quat.fromEuler(obbRotation, euler.fromValues(0.2, 0.4, -0.6, EulerOrder.XYZ));
