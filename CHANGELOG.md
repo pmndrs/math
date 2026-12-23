@@ -30,6 +30,7 @@ All notable changes to `math` are listed here. Versions follow [semver](https://
 
 ### Fixed
 
+- `plane3.transform` is correct under non-uniform scale, a zero scale on one axis, and perspective; it used to transform the normal as a direction. ([#98](https://github.com/pmndrs/math/pull/98), [#100](https://github.com/pmndrs/math/pull/100))
 - `remapClamp` clamps correctly when the output range is inverted (`outLow > outHigh`); it used to return `outLow` for every input. ([#88](https://github.com/pmndrs/math/pull/88))
 - `quat.getAngle` and `quat.getAxisAngle` no longer return `NaN` when rounding pushes their `acos` input just past 1. ([#86](https://github.com/pmndrs/math/pull/86))
 - `vec3.slerp` returns the shared direction instead of `NaN` when both inputs are equal. ([#83](https://github.com/pmndrs/math/pull/83))

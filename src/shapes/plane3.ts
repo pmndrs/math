@@ -174,6 +174,90 @@ export function projectPoint(out: Vec3, plane: Const<Plane3>, point: Const<Vec3>
 }
 
 /**
+ * Transforms a plane that's edge-on to the direction an affine matrix flattens, e.g. with a zero scale.
+ * The plane collapses to a line, so this gives the plane through it that's perpendicular to the flattened surface.
+ * Returns false, leaving `out` as is, if the matrix doesn't flatten space onto a surface.
+ */
+function transformFlattened(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>): boolean {
+    // The surface normal is the largest cross product of two columns.
+    let ux = 0;
+    let uy = 0;
+    let uz = 0;
+    let uSq = 0;
+    let first = 0;
+    let det = 0;
+    let detSize = 0;
+    for (let k = 0; k < 3; k++) {
+        const i = k * 4;
+        const j = ((k + 1) % 3) * 4;
+        const x0 = matrix[i + 1] * matrix[j + 2];
+        const x1 = matrix[i + 2] * matrix[j + 1];
+        const y0 = matrix[i + 2] * matrix[j];
+        const y1 = matrix[i] * matrix[j + 2];
+        const z0 = matrix[i] * matrix[j + 1];
+        const z1 = matrix[i + 1] * matrix[j];
+        const x = x0 - x1;
+        const y = y0 - y1;
+        const z = z0 - z1;
+        const lengthSq = x * x + y * y + z * z;
+        if (lengthSq > uSq) {
+            ux = x;
+            uy = y;
+            uz = z;
+            uSq = lengthSq;
+            first = k;
+        }
+        if (k === 0) {
+            det = matrix[8] * x + matrix[9] * y + matrix[10] * z;
+            detSize =
+                Math.abs(matrix[8]) * (Math.abs(x0) + Math.abs(x1)) +
+                Math.abs(matrix[9]) * (Math.abs(y0) + Math.abs(y1)) +
+                Math.abs(matrix[10]) * (Math.abs(z0) + Math.abs(z1));
+        }
+    }
+
+    // A determinant above its own rounding error means the matrix is invertible.
+    if (Math.abs(det) > detSize * 3e-14 || !(uSq > 1e-270 && uSq < Infinity)) {
+        return false;
+    }
+
+    // Cross the direction of the line with the surface normal.
+    const second = (first + 1) % 3;
+    const i = first * 4;
+    const j = second * 4;
+    const ni = plane.normal[first];
+    const nj = plane.normal[second];
+    const vx = ni * matrix[j] - nj * matrix[i];
+    const vy = ni * matrix[j + 1] - nj * matrix[i + 1];
+    const vz = ni * matrix[j + 2] - nj * matrix[i + 2];
+    const uScale = 1 / Math.sqrt(uSq);
+    let nx = (vy * uz - vz * uy) * uScale;
+    let ny = (vz * ux - vx * uz) * uScale;
+    let nz = (vx * uy - vy * ux) * uScale;
+    const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (length === 0) {
+        return false;
+    }
+    nx /= length;
+    ny /= length;
+    nz /= length;
+
+    // The line goes through the transformed closest point to the origin.
+    const px = -plane.constant * plane.normal[0];
+    const py = -plane.constant * plane.normal[1];
+    const pz = -plane.constant * plane.normal[2];
+    out.constant = -(
+        nx * (matrix[0] * px + matrix[4] * py + matrix[8] * pz + matrix[12]) +
+        ny * (matrix[1] * px + matrix[5] * py + matrix[9] * pz + matrix[13]) +
+        nz * (matrix[2] * px + matrix[6] * py + matrix[10] * pz + matrix[14])
+    );
+    out.normal[0] = nx;
+    out.normal[1] = ny;
+    out.normal[2] = nz;
+    return true;
+}
+
+/**
  * Transforms a plane by a 4x4 matrix
  * @param out - The output plane
  * @param plane - The plane to transform
@@ -185,6 +269,55 @@ export function transform(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>
     const iny = plane.normal[1];
     const inz = plane.normal[2];
     const d = plane.constant;
+
+    if (matrix[3] === 0 && matrix[7] === 0 && matrix[11] === 0 && matrix[15] === 1) {
+        // Affine: the inverse transpose of the 3x3 is its cofactors over its determinant, and normalizing
+        // cancels the determinant except for its sign, so there's no need to invert.
+        const ax = matrix[0];
+        const ay = matrix[1];
+        const az = matrix[2];
+        const bx = matrix[4];
+        const by = matrix[5];
+        const bz = matrix[6];
+        const cx = matrix[8];
+        const cy = matrix[9];
+        const cz = matrix[10];
+
+        const bcx = by * cz - bz * cy;
+        const bcy = bz * cx - bx * cz;
+        const bcz = bx * cy - by * cx;
+        const det = ax * bcx + ay * bcy + az * bcz;
+
+        const cax = cy * az - cz * ay;
+        const cay = cz * ax - cx * az;
+        const caz = cx * ay - cy * ax;
+        const abx = ay * bz - az * by;
+        const aby = az * bx - ax * bz;
+        const abz = ax * by - ay * bx;
+
+        const x = bcx * inx + cax * iny + abx * inz;
+        const y = bcy * inx + cay * iny + aby * inz;
+        const z = bcz * inx + caz * iny + abz * inz;
+        const lengthSq = x * x + y * y + z * z;
+        const m = ax * ax + ay * ay + az * az + bx * bx + by * by + bz * bz + cx * cx + cy * cy + cz * cz;
+
+        // Skip results that are only rounding error, and scales extreme enough to underflow or overflow.
+        if (lengthSq > m * m * 1e-28 && lengthSq > 1e-270) {
+            const scale = (det < 0 ? -1 : 1) / Math.sqrt(lengthSq);
+            const nx = x * scale;
+            const ny = y * scale;
+            const nz = z * scale;
+            out.normal[0] = nx;
+            out.normal[1] = ny;
+            out.normal[2] = nz;
+            out.constant = d * (det * scale) - (nx * matrix[12] + ny * matrix[13] + nz * matrix[14]);
+            return out;
+        }
+
+        if (transformFlattened(out, plane, matrix)) {
+            return out;
+        }
+    }
 
     // Multiply the plane coefficients by the inverse transpose, reading columns of the inverse.
     const inv = mat4.invert(_transform_inverse, matrix);

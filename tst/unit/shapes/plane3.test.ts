@@ -158,6 +158,87 @@ describe('plane3', () => {
             expect(out.normal[2]).toBeCloseTo(Math.SQRT1_2, 10);
         });
 
+        it('keeps the front of the plane in front when mirroring', () => {
+            const p = plane3.fromNormalAndConstant(plane3.create(), [Math.SQRT1_2, Math.SQRT1_2, 0], -1);
+            const mirror: Mat4 = [-2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+            const out = plane3.transform(plane3.create(), p, mirror);
+
+            // (5, 5, 0) is in front of the plane, and maps to (-10, 5, 0)
+            expect(plane3.distanceToPoint(out, [-10, 5, 0])).toBeGreaterThan(0);
+            expect(plane3.distanceToPoint(out, [0, 0, 0])).toBeLessThan(0);
+        });
+
+        it('keeps an edge-on plane through the flattened points when a scale is zero', () => {
+            // the cofactors only cancel to a rounding residual here, rather than exactly zero
+            const p = plane3.fromNormalAndConstant(plane3.create(), [0.6, 0.8, 0], -2);
+            const flatten: Mat4 = [0.6, 0, 0, 0, 0.8, 0, 0, 0, 0, 3, 0, 0, 0, 0, 5, 1];
+            plane3.transform(p, p, flatten);
+
+            // every point on the plane maps to x = 2, z = 5
+            expect(p.normal[0]).toBeCloseTo(1, 10);
+            expect(p.constant).toBeCloseTo(-2, 10);
+        });
+
+        it('keeps an edge-on plane through the flattened points when the other scales differ', () => {
+            // x + y = 2 with x doubled and z flattened to 5 becomes x + 2y = 4
+            const p = plane3.fromNormalAndPoint(plane3.create(), [Math.SQRT1_2, Math.SQRT1_2, 0], [2, 0, 0]);
+            plane3.transform(p, p, [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1]);
+
+            expect(plane3.distanceToPoint(p, [4, 0, 5])).toBeCloseTo(0, 10);
+            expect(plane3.distanceToPoint(p, [0, 2, 5])).toBeCloseTo(0, 10);
+            expect(plane3.distanceToPoint(p, [0, 0, 5])).toBeCloseTo(-4 / Math.sqrt(5), 10);
+        });
+
+        it('gives the flattened surface for a tilted plane when a scale is zero', () => {
+            // x + z = 0 covers the whole of z = 4 once flattened
+            const p = plane3.fromNormalAndConstant(plane3.create(), [Math.SQRT1_2, 0, Math.SQRT1_2], 0);
+            plane3.transform(p, p, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1]);
+
+            expect(Math.abs(p.normal[2])).toBeCloseTo(1, 10);
+            expect(plane3.distanceToPoint(p, [3, -2, 4])).toBeCloseTo(0, 10);
+        });
+
+        it('handles scales that underflow or overflow the cofactors', () => {
+            const length = Math.hypot(0.6, 0.4);
+            for (const s of [1e-90, 1e80]) {
+                const p = plane3.fromNormalAndConstant(plane3.create(), [0.6, 0.8, 0], -2);
+                plane3.transform(p, p, [s, 0, 0, 0, 0, 2 * s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1]);
+                expect(p.normal[0]).toBeCloseTo(0.6 / length, 10);
+                expect(p.normal[1]).toBeCloseTo(0.4 / length, 10);
+                expect(p.constant / s).toBeCloseTo(-2 / length, 10);
+            }
+        });
+
+        it('handles edge-on planes when the other scales are tiny, huge or far apart', () => {
+            for (const [sx, sy] of [
+                [1, 1e-8],
+                [1e-8, 1],
+                [1e-60, 1e-60],
+                [1e60, 1e60],
+            ]) {
+                const p = plane3.fromNormalAndConstant(plane3.create(), [1, 0, 0], -2);
+                plane3.transform(p, p, [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+                expect(p.normal[0]).toBeCloseTo(1, 10);
+                expect(p.constant / sx).toBeCloseTo(-2, 10);
+            }
+        });
+
+        it('handles edge-on planes when the flattened axes are nearly parallel', () => {
+            // the first row is the normal, so every point on the plane maps to x = 2
+            const p = plane3.fromNormalAndConstant(plane3.create(), [0.36, 0.48, 0.8], -2);
+            plane3.transform(p, p, [0.36, 0.36, 0, 0, 0.48, 0.480001, 0, 0, 0.8, 0.799999, 0, 0, 0, 0, 0, 1]);
+            expect(p.normal[0]).toBeCloseTo(1, 8);
+            expect(p.constant).toBeCloseTo(-2, 8);
+        });
+
+        it('does not treat a tiny scale as zero', () => {
+            // x + 5e-13 z = 2 becomes x + 5z = 2
+            const p = plane3.fromNormalAndConstant(plane3.create(), [1, 0, 5e-13], -2);
+            plane3.transform(p, p, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1e-13, 0, 0, 0, 0, 1]);
+            expect(p.normal[0]).toBeCloseTo(1 / Math.sqrt(26), 10);
+            expect(p.normal[2]).toBeCloseTo(5 / Math.sqrt(26), 10);
+        });
+
         it('rotates the normal (90° about X: +Z → -Y)', () => {
             // column-major rotation of +90° about X
             const rot: Mat4 = [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1];
