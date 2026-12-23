@@ -168,20 +168,45 @@ describe('plane3', () => {
             expect(plane3.distanceToPoint(out, [0, 0, 0])).toBeLessThan(0);
         });
 
-        it('returns a finite plane through the flattened points when a scale is zero', () => {
-            const flatten: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1];
+        it('keeps an edge-on plane through the flattened points when a scale is zero', () => {
+            // the cofactors only cancel to a rounding residual here, rather than exactly zero
+            const p = plane3.fromNormalAndConstant(plane3.create(), [0.6, 0.8, 0], -2);
+            const flatten: Mat4 = [0.6, 0, 0, 0, 0.8, 0, 0, 0, 0, 3, 0, 0, 0, 0, 5, 1];
+            plane3.transform(p, p, flatten);
 
+            // every point on the plane maps to x = 2, z = 5
+            expect(p.normal[0]).toBeCloseTo(1, 10);
+            expect(p.constant).toBeCloseTo(-2, 10);
+        });
+
+        it('keeps an edge-on plane through the flattened points when the other scales differ', () => {
+            // x + y = 2 with x doubled and z flattened to 5 becomes x + 2y = 4
+            const p = plane3.fromNormalAndPoint(plane3.create(), [Math.SQRT1_2, Math.SQRT1_2, 0], [2, 0, 0]);
+            plane3.transform(p, p, [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1]);
+
+            expect(plane3.distanceToPoint(p, [4, 0, 5])).toBeCloseTo(0, 10);
+            expect(plane3.distanceToPoint(p, [0, 2, 5])).toBeCloseTo(0, 10);
+            expect(plane3.distanceToPoint(p, [0, 0, 5])).toBeCloseTo(-4 / Math.sqrt(5), 10);
+        });
+
+        it('gives the flattened surface for a tilted plane when a scale is zero', () => {
             // x + z = 0 covers the whole of z = 4 once flattened
-            const tilted = plane3.fromNormalAndConstant(plane3.create(), [Math.SQRT1_2, 0, Math.SQRT1_2], 0);
-            plane3.transform(tilted, tilted, flatten);
-            expect(plane3.distanceToPoint(tilted, [3, -2, 4])).toBeCloseTo(0, 10);
-            expect(Math.abs(tilted.normal[2])).toBeCloseTo(1, 10);
+            const p = plane3.fromNormalAndConstant(plane3.create(), [Math.SQRT1_2, 0, Math.SQRT1_2], 0);
+            plane3.transform(p, p, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1]);
 
-            // x = 2 is edge-on, and stays x = 2
-            const edgeOn = plane3.fromNormalAndConstant(plane3.create(), [1, 0, 0], -2);
-            plane3.transform(edgeOn, edgeOn, flatten);
-            expect(edgeOn.normal[0]).toBeCloseTo(1, 10);
-            expect(edgeOn.constant).toBeCloseTo(-2, 10);
+            expect(Math.abs(p.normal[2])).toBeCloseTo(1, 10);
+            expect(plane3.distanceToPoint(p, [3, -2, 4])).toBeCloseTo(0, 10);
+        });
+
+        it('handles scales that underflow or overflow the cofactors', () => {
+            const length = Math.hypot(0.6, 0.4);
+            for (const s of [1e-90, 1e80]) {
+                const p = plane3.fromNormalAndConstant(plane3.create(), [0.6, 0.8, 0], -2);
+                plane3.transform(p, p, [s, 0, 0, 0, 0, 2 * s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1]);
+                expect(p.normal[0]).toBeCloseTo(0.6 / length, 10);
+                expect(p.normal[1]).toBeCloseTo(0.4 / length, 10);
+                expect(p.constant / s).toBeCloseTo(-2 / length, 10);
+            }
         });
 
         it('rotates the normal (90° about X: +Z → -Y)', () => {
