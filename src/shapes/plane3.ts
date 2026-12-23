@@ -174,6 +174,90 @@ export function projectPoint(out: Vec3, plane: Const<Plane3>, point: Const<Vec3>
 }
 
 /**
+ * Transforms a plane that's edge-on to the direction an affine matrix flattens, e.g. with a zero scale.
+ * The plane collapses to a line, so this gives the plane through it that's perpendicular to the flattened surface.
+ * Returns false, leaving `out` as is, if the matrix doesn't flatten space onto a surface.
+ */
+function transformFlattened(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>): boolean {
+    // The surface normal is the largest cross product of two columns.
+    let ux = 0;
+    let uy = 0;
+    let uz = 0;
+    let uSq = 0;
+    let first = 0;
+    let det = 0;
+    let detSize = 0;
+    for (let k = 0; k < 3; k++) {
+        const i = k * 4;
+        const j = ((k + 1) % 3) * 4;
+        const x0 = matrix[i + 1] * matrix[j + 2];
+        const x1 = matrix[i + 2] * matrix[j + 1];
+        const y0 = matrix[i + 2] * matrix[j];
+        const y1 = matrix[i] * matrix[j + 2];
+        const z0 = matrix[i] * matrix[j + 1];
+        const z1 = matrix[i + 1] * matrix[j];
+        const x = x0 - x1;
+        const y = y0 - y1;
+        const z = z0 - z1;
+        const lengthSq = x * x + y * y + z * z;
+        if (lengthSq > uSq) {
+            ux = x;
+            uy = y;
+            uz = z;
+            uSq = lengthSq;
+            first = k;
+        }
+        if (k === 0) {
+            det = matrix[8] * x + matrix[9] * y + matrix[10] * z;
+            detSize =
+                Math.abs(matrix[8]) * (Math.abs(x0) + Math.abs(x1)) +
+                Math.abs(matrix[9]) * (Math.abs(y0) + Math.abs(y1)) +
+                Math.abs(matrix[10]) * (Math.abs(z0) + Math.abs(z1));
+        }
+    }
+
+    // A determinant above its own rounding error means the matrix is invertible.
+    if (Math.abs(det) > detSize * 3e-14 || !(uSq > 1e-270 && uSq < Infinity)) {
+        return false;
+    }
+
+    // Cross the direction of the line with the surface normal.
+    const second = (first + 1) % 3;
+    const i = first * 4;
+    const j = second * 4;
+    const ni = plane.normal[first];
+    const nj = plane.normal[second];
+    const vx = ni * matrix[j] - nj * matrix[i];
+    const vy = ni * matrix[j + 1] - nj * matrix[i + 1];
+    const vz = ni * matrix[j + 2] - nj * matrix[i + 2];
+    const uScale = 1 / Math.sqrt(uSq);
+    let nx = (vy * uz - vz * uy) * uScale;
+    let ny = (vz * ux - vx * uz) * uScale;
+    let nz = (vx * uy - vy * ux) * uScale;
+    const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (length === 0) {
+        return false;
+    }
+    nx /= length;
+    ny /= length;
+    nz /= length;
+
+    // The line goes through the transformed closest point to the origin.
+    const px = -plane.constant * plane.normal[0];
+    const py = -plane.constant * plane.normal[1];
+    const pz = -plane.constant * plane.normal[2];
+    out.constant = -(
+        nx * (matrix[0] * px + matrix[4] * py + matrix[8] * pz + matrix[12]) +
+        ny * (matrix[1] * px + matrix[5] * py + matrix[9] * pz + matrix[13]) +
+        nz * (matrix[2] * px + matrix[6] * py + matrix[10] * pz + matrix[14])
+    );
+    out.normal[0] = nx;
+    out.normal[1] = ny;
+    out.normal[2] = nz;
+    return true;
+}
+
+/**
  * Transforms a plane by a 4x4 matrix
  * @param out - The output plane
  * @param plane - The plane to transform
@@ -215,32 +299,10 @@ export function transform(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>
         const y = bcy * inx + cay * iny + aby * inz;
         const z = bcz * inx + caz * iny + abz * inz;
         const lengthSq = x * x + y * y + z * z;
-        const cofactorsSq =
-            bcx * bcx + bcy * bcy + bcz * bcz + cax * cax + cay * cay + caz * caz + abx * abx + aby * aby + abz * abz;
+        const m = ax * ax + ay * ay + az * az + bx * bx + by * by + bz * bz + cx * cx + cy * cy + cz * cz;
 
-        // Scales extreme enough to underflow or overflow take the general path.
-        if (cofactorsSq > 1e-270 && cofactorsSq < Infinity) {
-            // The cofactors cancel to rounding error when the matrix flattens space and the plane is edge-on to that.
-            // The plane collapses to a line, so give the plane through it that's perpendicular to the flattened surface.
-            // That's the pseudoinverse transpose, which for a rank 2 matrix scales to |M|² q - M Mᵀ q, where q = M n.
-            if (lengthSq <= cofactorsSq * 1e-24) {
-                const qx = ax * inx + bx * iny + cx * inz;
-                const qy = ay * inx + by * iny + cy * inz;
-                const qz = az * inx + bz * iny + cz * inz;
-                const aq = ax * qx + ay * qy + az * qz;
-                const bq = bx * qx + by * qy + bz * qz;
-                const cq = cx * qx + cy * qy + cz * qz;
-                const m = ax * ax + ay * ay + az * az + bx * bx + by * by + bz * bz + cx * cx + cy * cy + cz * cz;
-                const normal = out.normal;
-                normal[0] = m * qx - (ax * aq + bx * bq + cx * cq);
-                normal[1] = m * qy - (ay * aq + by * bq + cy * cq);
-                normal[2] = m * qz - (az * aq + bz * bq + cz * cq);
-                vec3.normalize(normal, normal);
-                out.constant =
-                    normal[0] * (d * qx - matrix[12]) + normal[1] * (d * qy - matrix[13]) + normal[2] * (d * qz - matrix[14]);
-                return out;
-            }
-
+        // Skip results that are only rounding error, and scales extreme enough to underflow or overflow.
+        if (lengthSq > m * m * 1e-28 && lengthSq > 1e-270) {
             const scale = (det < 0 ? -1 : 1) / Math.sqrt(lengthSq);
             const nx = x * scale;
             const ny = y * scale;
@@ -249,6 +311,10 @@ export function transform(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>
             out.normal[1] = ny;
             out.normal[2] = nz;
             out.constant = d * (det * scale) - (nx * matrix[12] + ny * matrix[13] + nz * matrix[14]);
+            return out;
+        }
+
+        if (transformFlattened(out, plane, matrix)) {
             return out;
         }
     }

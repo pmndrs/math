@@ -209,6 +209,36 @@ describe('plane3', () => {
             }
         });
 
+        it('handles edge-on planes when the other scales are tiny, huge or far apart', () => {
+            for (const [sx, sy] of [
+                [1, 1e-8],
+                [1e-8, 1],
+                [1e-60, 1e-60],
+                [1e60, 1e60],
+            ]) {
+                const p = plane3.fromNormalAndConstant(plane3.create(), [1, 0, 0], -2);
+                plane3.transform(p, p, [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+                expect(p.normal[0]).toBeCloseTo(1, 10);
+                expect(p.constant / sx).toBeCloseTo(-2, 10);
+            }
+        });
+
+        it('handles edge-on planes when the flattened axes are nearly parallel', () => {
+            // the first row is the normal, so every point on the plane maps to x = 2
+            const p = plane3.fromNormalAndConstant(plane3.create(), [0.36, 0.48, 0.8], -2);
+            plane3.transform(p, p, [0.36, 0.36, 0, 0, 0.48, 0.480001, 0, 0, 0.8, 0.799999, 0, 0, 0, 0, 0, 1]);
+            expect(p.normal[0]).toBeCloseTo(1, 8);
+            expect(p.constant).toBeCloseTo(-2, 8);
+        });
+
+        it('does not treat a tiny scale as zero', () => {
+            // x + 5e-13 z = 2 becomes x + 5z = 2
+            const p = plane3.fromNormalAndConstant(plane3.create(), [1, 0, 5e-13], -2);
+            plane3.transform(p, p, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1e-13, 0, 0, 0, 0, 1]);
+            expect(p.normal[0]).toBeCloseTo(1 / Math.sqrt(26), 10);
+            expect(p.normal[2]).toBeCloseTo(5 / Math.sqrt(26), 10);
+        });
+
         it('rotates the normal (90° about X: +Z → -Y)', () => {
             // column-major rotation of +90° about X
             const rot: Mat4 = [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1];
