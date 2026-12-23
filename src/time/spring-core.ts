@@ -18,30 +18,38 @@ export function coefficients(smoothTime: number, dampingRatio: number, delta: nu
     const omega = 2 / Math.max(0.0001, smoothTime);
 
     if (Math.abs(dampingRatio - 1) < 1e-4) {
-        // critically damped — a double root at -omega
-        const e = Math.exp(-omega * delta);
-        coef.pp = e * (1 + omega * delta);
-        coef.pv = e * delta;
-        coef.vp = -e * omega * omega * delta;
-        coef.vv = e * (1 - omega * delta);
+        criticallyDamped(omega, delta);
     } else if (dampingRatio < 1) {
-        // under-damped — complex roots, oscillates and overshoots
-        const za = -omega * dampingRatio;
-        const wd = omega * Math.sqrt(1 - dampingRatio * dampingRatio);
-        const e = Math.exp(za * delta);
-        const c = Math.cos(wd * delta);
-        const s = Math.sin(wd * delta);
-        coef.pp = e * (c - (za * s) / wd);
-        coef.pv = (e * s) / wd;
-        coef.vp = (-e * omega * omega * s) / wd;
-        coef.vv = e * (c + (za * s) / wd);
+        underDamped(omega, dampingRatio, delta);
     } else {
-        overdampedCoefficients(omega, dampingRatio, delta);
+        overDamped(omega, dampingRatio, delta);
     }
 }
 
-function overdampedCoefficients(omega: number, dampingRatio: number, delta: number): void {
-    // Overdamped springs have two real roots and do not overshoot.
+/** A double root at -omega. */
+function criticallyDamped(omega: number, delta: number): void {
+    const e = Math.exp(-omega * delta);
+    coef.pp = e * (1 + omega * delta);
+    coef.pv = e * delta;
+    coef.vp = -e * omega * omega * delta;
+    coef.vv = e * (1 - omega * delta);
+}
+
+/** Complex roots, oscillates and overshoots. */
+function underDamped(omega: number, dampingRatio: number, delta: number): void {
+    const za = -omega * dampingRatio;
+    const wd = omega * Math.sqrt(1 - dampingRatio * dampingRatio);
+    const e = Math.exp(za * delta);
+    const c = Math.cos(wd * delta);
+    const s = Math.sin(wd * delta);
+    coef.pp = e * (c - (za * s) / wd);
+    coef.pv = (e * s) / wd;
+    coef.vp = (-e * omega * omega * s) / wd;
+    coef.vv = e * (c + (za * s) / wd);
+}
+
+/** Two real roots, no overshoot. */
+function overDamped(omega: number, dampingRatio: number, delta: number): void {
     const za = -omega * dampingRatio;
     const zb = omega * Math.sqrt(dampingRatio * dampingRatio - 1);
     const r1 = za - zb;
