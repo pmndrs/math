@@ -536,9 +536,10 @@ export function applyMatrix4(out: OBB3, obb: Const<OBB3>, matrix: Const<Mat4>): 
 
     // handle negative scale (reflection).
     // for an affine matrix the 4x4 determinant equals the upper-left 3x3 determinant, so we only need that (and only its sign).
-    // the reflection is folded into the first rotation column via invSX so that the extracted basis stays right-handed while the half extents remain positive.
+    // the reflection is folded into the first axis of the combined rotation below, so that the basis stays right-handed while the half extents remain positive.
     const det = m00 * (m11 * m22 - m21 * m12) - m10 * (m01 * m22 - m21 * m02) + m20 * (m01 * m12 - m11 * m02);
-    const invSX = (det < 0 ? -1 : 1) / sx;
+    const flip = det < 0 ? -1 : 1;
+    const invSX = 1 / sx;
     const invSY = 1 / sy;
     const invSZ = 1 / sz;
 
@@ -567,9 +568,9 @@ export function applyMatrix4(out: OBB3, obb: Const<OBB3>, matrix: Const<Mat4>): 
 
     // combine rotations: out.rotation = extractedRotation * obb.rotation (inlined mat3.multiply).
     const outRotation = out.rotation;
-    outRotation[0] = q0 * r00 + q1 * r10 + q2 * r20;
-    outRotation[1] = q0 * r01 + q1 * r11 + q2 * r21;
-    outRotation[2] = q0 * r02 + q1 * r12 + q2 * r22;
+    outRotation[0] = flip * (q0 * r00 + q1 * r10 + q2 * r20);
+    outRotation[1] = flip * (q0 * r01 + q1 * r11 + q2 * r21);
+    outRotation[2] = flip * (q0 * r02 + q1 * r12 + q2 * r22);
     outRotation[3] = q3 * r00 + q4 * r10 + q5 * r20;
     outRotation[4] = q3 * r01 + q4 * r11 + q5 * r21;
     outRotation[5] = q3 * r02 + q4 * r12 + q5 * r22;
