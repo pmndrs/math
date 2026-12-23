@@ -1,6 +1,5 @@
 import type { Const } from '../core/const';
 import type { Mat4 } from '../core/mat4';
-import * as mat4 from '../core/mat4';
 import type { Vec3 } from '../core/vec3';
 import * as vec3 from '../core/vec3';
 import type { Sphere } from './sphere';
@@ -11,8 +10,6 @@ import type { Sphere } from './sphere';
  * constant - the signed distance from the origin to the plane.
  */
 export type Plane3 = { normal: Vec3; constant: number };
-
-const _transform_inverse = /* @__PURE__ */ mat4.create();
 
 /**
  * Creates a new plane with normal (0, 1, 0) and constant 0
@@ -174,63 +171,94 @@ export function projectPoint(out: Vec3, plane: Const<Plane3>, point: Const<Vec3>
 }
 
 /**
- * Transforms a plane by a 4x4 matrix
+ * Transforms a plane by a 4x4 matrix, including non-uniform scale, mirroring and perspective.
+ * The result is normalized, and points in front of the plane stay in front of it.
+ *
+ * A singular matrix has no unique answer: a matrix that flattens space onto a plane gives that plane,
+ * or the plane with its normal transformed as a direction when it's edge-on to the flattening.
  * @param out - The output plane
  * @param plane - The plane to transform
  * @param matrix - The transformation matrix
  * @returns The transformed plane
  */
 export function transform(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>): Plane3 {
-    const inx = plane.normal[0];
-    const iny = plane.normal[1];
-    const inz = plane.normal[2];
+    const nx = plane.normal[0];
+    const ny = plane.normal[1];
+    const nz = plane.normal[2];
     const d = plane.constant;
 
-    // Multiply the plane coefficients by the inverse transpose, reading columns of the inverse.
-    const inv = mat4.invert(_transform_inverse, matrix);
-    if (inv) {
-        const x = inv[0] * inx + inv[1] * iny + inv[2] * inz + inv[3] * d;
-        const y = inv[4] * inx + inv[5] * iny + inv[6] * inz + inv[7] * d;
-        const z = inv[8] * inx + inv[9] * iny + inv[10] * inz + inv[11] * d;
-        if (x !== 0 || y !== 0 || z !== 0) {
-            out.normal[0] = x;
-            out.normal[1] = y;
-            out.normal[2] = z;
-            out.constant = inv[12] * inx + inv[13] * iny + inv[14] * inz + inv[15] * d;
-            return normalize(out, out);
-        }
+    const a00 = matrix[0];
+    const a01 = matrix[1];
+    const a02 = matrix[2];
+    const a03 = matrix[3];
+    const a10 = matrix[4];
+    const a11 = matrix[5];
+    const a12 = matrix[6];
+    const a13 = matrix[7];
+    const a20 = matrix[8];
+    const a21 = matrix[9];
+    const a22 = matrix[10];
+    const a23 = matrix[11];
+    const a30 = matrix[12];
+    const a31 = matrix[13];
+    const a32 = matrix[14];
+    const a33 = matrix[15];
+
+    const b00 = a00 * a11 - a01 * a10;
+    const b01 = a00 * a12 - a02 * a10;
+    const b02 = a00 * a13 - a03 * a10;
+    const b03 = a01 * a12 - a02 * a11;
+    const b04 = a01 * a13 - a03 * a11;
+    const b05 = a02 * a13 - a03 * a12;
+    const b06 = a20 * a31 - a21 * a30;
+    const b07 = a20 * a32 - a22 * a30;
+    const b08 = a20 * a33 - a23 * a30;
+    const b09 = a21 * a32 - a22 * a31;
+    const b10 = a21 * a33 - a23 * a31;
+    const b11 = a22 * a33 - a23 * a32;
+
+    // planes transform by the inverse transpose, which is the cofactor matrix over the determinant.
+    // the result is normalized, so the determinant only matters for its sign.
+    let x =
+        (a11 * b11 - a12 * b10 + a13 * b09) * nx +
+        (a02 * b10 - a01 * b11 - a03 * b09) * ny +
+        (a31 * b05 - a32 * b04 + a33 * b03) * nz +
+        (a22 * b04 - a21 * b05 - a23 * b03) * d;
+    let y =
+        (a12 * b08 - a10 * b11 - a13 * b07) * nx +
+        (a00 * b11 - a02 * b08 + a03 * b07) * ny +
+        (a32 * b02 - a30 * b05 - a33 * b01) * nz +
+        (a20 * b05 - a22 * b02 + a23 * b01) * d;
+    let z =
+        (a10 * b10 - a11 * b08 + a13 * b06) * nx +
+        (a01 * b08 - a00 * b10 - a03 * b06) * ny +
+        (a30 * b04 - a31 * b02 + a33 * b00) * nz +
+        (a21 * b02 - a20 * b04 - a23 * b00) * d;
+    let w =
+        (a11 * b07 - a10 * b09 - a12 * b06) * nx +
+        (a00 * b09 - a01 * b07 + a02 * b06) * ny +
+        (a31 * b01 - a30 * b03 - a32 * b00) * nz +
+        (a20 * b03 - a21 * b01 + a22 * b00) * d;
+
+    let length = Math.sqrt(x * x + y * y + z * z);
+
+    if (length === 0) {
+        // singular and edge-on, or a plane sent to infinity: transform the normal as a direction, through a transformed point
+        x = a00 * nx + a10 * ny + a20 * nz;
+        y = a01 * nx + a11 * ny + a21 * nz;
+        z = a02 * nx + a12 * ny + a22 * nz;
+        const pw = a33 - (a03 * nx + a13 * ny + a23 * nz) * d || 1;
+        w = ((x * d - a30) * x + (y * d - a31) * y + (z * d - a32) * z) / pw;
+        length = Math.sqrt(x * x + y * y + z * z) || 1;
+    } else if (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06 < 0) {
+        length = -length;
     }
 
-    // Fall back to transforming a point and direction for singular matrices or planes at infinity.
-    const px = inx * -d;
-    const py = iny * -d;
-    const pz = inz * -d;
-
-    // transform normal (rotation part only)
-    let nx = matrix[0] * inx + matrix[4] * iny + matrix[8] * inz;
-    let ny = matrix[1] * inx + matrix[5] * iny + matrix[9] * inz;
-    let nz = matrix[2] * inx + matrix[6] * iny + matrix[10] * inz;
-
-    // transform the point by the full matrix (matches vec3.transformMat4, incl. w divide)
-    let w = matrix[3] * px + matrix[7] * py + matrix[11] * pz + matrix[15];
-    w = w || 1.0;
-    const tpx = (matrix[0] * px + matrix[4] * py + matrix[8] * pz + matrix[12]) / w;
-    const tpy = (matrix[1] * px + matrix[5] * py + matrix[9] * pz + matrix[13]) / w;
-    const tpz = (matrix[2] * px + matrix[6] * py + matrix[10] * pz + matrix[14]) / w;
-
-    // normalize transformed normal (matches vec3.normalize)
-    let len = nx * nx + ny * ny + nz * nz;
-    if (len > 0) {
-        len = 1 / Math.sqrt(len);
-    }
-    nx *= len;
-    ny *= len;
-    nz *= len;
-
-    out.normal[0] = nx;
-    out.normal[1] = ny;
-    out.normal[2] = nz;
-    out.constant = -(nx * tpx + ny * tpy + nz * tpz);
+    const scale = 1 / length;
+    out.normal[0] = x * scale;
+    out.normal[1] = y * scale;
+    out.normal[2] = z * scale;
+    out.constant = w * scale;
 
     return out;
 }

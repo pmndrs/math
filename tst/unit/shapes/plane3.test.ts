@@ -158,6 +158,32 @@ describe('plane3', () => {
             expect(out.normal[2]).toBeCloseTo(Math.SQRT1_2, 10);
         });
 
+        it('keeps the front of the plane in front when mirroring', () => {
+            const p = plane3.fromNormalAndConstant(plane3.create(), [Math.SQRT1_2, Math.SQRT1_2, 0], -1);
+            const mirror: Mat4 = [-2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+            const out = plane3.transform(plane3.create(), p, mirror);
+
+            // (5, 5, 0) is in front of the plane, and maps to (-10, 5, 0)
+            expect(plane3.distanceToPoint(out, [-10, 5, 0])).toBeGreaterThan(0);
+            expect(plane3.distanceToPoint(out, [0, 0, 0])).toBeLessThan(0);
+        });
+
+        it('returns a finite plane through the flattened points when a scale is zero', () => {
+            const flatten: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1];
+
+            // x + z = 0 covers the whole of z = 4 once flattened
+            const tilted = plane3.fromNormalAndConstant(plane3.create(), [Math.SQRT1_2, 0, Math.SQRT1_2], 0);
+            plane3.transform(tilted, tilted, flatten);
+            expect(plane3.distanceToPoint(tilted, [3, -2, 4])).toBeCloseTo(0, 10);
+            expect(Math.abs(tilted.normal[2])).toBeCloseTo(1, 10);
+
+            // x = 2 is edge-on, and stays x = 2
+            const edgeOn = plane3.fromNormalAndConstant(plane3.create(), [1, 0, 0], -2);
+            plane3.transform(edgeOn, edgeOn, flatten);
+            expect(edgeOn.normal[0]).toBeCloseTo(1, 10);
+            expect(edgeOn.constant).toBeCloseTo(-2, 10);
+        });
+
         it('rotates the normal (90° about X: +Z → -Y)', () => {
             // column-major rotation of +90° about X
             const rot: Mat4 = [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1];
