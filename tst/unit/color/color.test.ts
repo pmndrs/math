@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { color } from '../../../src/color';
 
 describe('color', () => {
@@ -65,5 +65,21 @@ describe('color', () => {
         // green reads brighter than red, red brighter than blue
         expect(color.luminance([0, 1, 0])).toBeGreaterThan(color.luminance([1, 0, 0]));
         expect(color.luminance([1, 0, 0])).toBeGreaterThan(color.luminance([0, 0, 1]));
+    });
+
+    it('wraps hsl() hues of any number of turns', () => {
+        for (const deg of [-480, 600, 960]) {
+            const c = color.fromColorInput(`hsl(${deg}, 100%, 50%)`)!;
+            expect(c[0]).toBeCloseTo(0, 10);
+            expect(c[1]).toBeCloseTo(0, 10);
+            expect(c[2]).toBeCloseTo(1, 10);
+        }
+    });
+
+    it('rejects names inherited from Object.prototype', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(color.fromColorInput('constructor')).toBeNull();
+        expect(color.fromColorInput('__proto__')).toBeNull();
+        warn.mockRestore();
     });
 });
