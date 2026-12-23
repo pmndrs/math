@@ -68,31 +68,19 @@ export function containsPoint(vertices: readonly number[], n: number, point: Con
         // the edge, sign tells which side it is on.
         const where = (yi - yj) * (x - xi) - (xi - xj) * (y - yi);
 
+        // A crossing is counted when y is in [low, high) for both edge directions, so
+        // a vertex or horizontal edge level with the point is never counted twice.
         if (yj < yi) {
-            // Upward edge: count a crossing when the point's y is within [yj, yi).
-            if (y >= yj && y < yi) {
+            // Upward edge
+            if (y >= yj && y <= yi) {
                 if (where === 0) return true; // on edge
-                if (where > 0) {
-                    if (y === yj) {
-                        // Ray passes exactly through vertex j; only toggle when the
-                        // previous vertex is below, to avoid double-counting.
-                        if (y > vertices[(j === 0 ? n - 1 : j - 1) * 2 + 1]) inside = !inside;
-                    } else {
-                        inside = !inside;
-                    }
-                }
+                if (where > 0 && y < yi) inside = !inside;
             }
         } else if (yi < yj) {
-            // Downward edge: count a crossing when the point's y is within (yi, yj].
-            if (y > yi && y <= yj) {
+            // Downward edge
+            if (y >= yi && y <= yj) {
                 if (where === 0) return true; // on edge
-                if (where < 0) {
-                    if (y === yj) {
-                        if (y < vertices[(j === 0 ? n - 1 : j - 1) * 2 + 1]) inside = !inside;
-                    } else {
-                        inside = !inside;
-                    }
-                }
+                if (where < 0 && y < yj) inside = !inside;
             }
         } else if (y === yi && ((x >= xj && x <= xi) || (x >= xi && x <= xj))) {
             // Point lies on a horizontal edge.
