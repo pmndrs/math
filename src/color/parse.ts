@@ -208,7 +208,7 @@ function parse(input: ColorInput): Color | null {
     }
 
     const hex = CSS_COLORS[s];
-    if (hex !== undefined) {
+    if (typeof hex === 'number') {
         return parseHex6(`#${hex.toString(16).padStart(6, '0')}`);
     }
 
@@ -244,7 +244,8 @@ function parseRgbString(str: string): Color | null {
 function parseHslString(str: string): Color | null {
     const m = str.match(/^hsl\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/i);
     if (!m) return null;
-    const h = parseFloat(m[1]) / 360;
+    let h = parseFloat(m[1]) / 360;
+    h -= Math.floor(h); // wrap into [0, 1)
     const s = parseFloat(m[2]) / 100;
     const l = parseFloat(m[3]) / 100;
     return hslToLinear(h, s, l);
