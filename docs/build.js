@@ -619,20 +619,25 @@ function exampleCell(data, key, width = 180, height = 120) {
   );
 }
 
+function exampleThumbnail(data, key) {
+  const title = data[key].title || key;
+  const img = `./examples/public/screenshots/${key}.png`;
+  const href = `${EXAMPLE_PAGES_BASE}${key}`;
+  return `  <a href="${href}"><img src="${img}" width="32%" alt="${title}" title="${title}" /></a>`;
+}
+
 /* <Examples /> - a full gallery grid of every example in examples.json */
 function renderExamples() {
   const data = loadExamples();
   if (!data) return "";
   const keys = Object.keys(data);
-  let out = "<table>\n";
+  const rows = [];
   for (let i = 0; i < keys.length; i += EXAMPLES_COLS) {
-    out += "  <tr>\n";
-    for (let j = 0; j < EXAMPLES_COLS && i + j < keys.length; ++j) {
-      out += `${exampleCell(data, keys[i + j])}\n`;
-    }
-    out += "  </tr>\n";
+    const row = keys.slice(i, i + EXAMPLES_COLS);
+    const thumbnails = row.map((key) => exampleThumbnail(data, key)).join("\n");
+    rows.push(`<p align="center">\n${thumbnails}\n</p>`);
   }
-  return `${out}</table>`;
+  return rows.join("\n\n");
 }
 
 /* <ExamplesTable ids="a,b,c" /> - a one-row table of specific examples */
