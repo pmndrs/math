@@ -1,5 +1,6 @@
 import type { Const } from '../core/const';
 import type { Mat4 } from '../core/mat4';
+import * as mat4 from '../core/mat4';
 import type { Vec3 } from '../core/vec3';
 import * as vec3 from '../core/vec3';
 import type { Sphere } from './sphere';
@@ -11,6 +12,7 @@ import type { Sphere } from './sphere';
  */
 export type Plane3 = { normal: Vec3; constant: number };
 
+const _transform_inverse = /* @__PURE__ */ mat4.create();
 
 /**
  * Creates a new plane with normal (0, 1, 0) and constant 0
@@ -179,17 +181,30 @@ export function projectPoint(out: Vec3, plane: Const<Plane3>, point: Const<Vec3>
  * @returns The transformed plane
  */
 export function transform(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>): Plane3 {
-    // Transform the normal by the inverse transpose of the matrix
-    // For a proper implementation, you'd need mat4.invert and proper normal transformation
-    // This is a simplified version (rotation-only normal transform). fully scalar, no allocations.
     const inx = plane.normal[0];
     const iny = plane.normal[1];
     const inz = plane.normal[2];
+    const d = plane.constant;
 
-    // a point on the plane: normal * -constant
-    const px = inx * -plane.constant;
-    const py = iny * -plane.constant;
-    const pz = inz * -plane.constant;
+    // Multiply the plane coefficients by the inverse transpose, reading columns of the inverse.
+    const inv = mat4.invert(_transform_inverse, matrix);
+    if (inv) {
+        const x = inv[0] * inx + inv[1] * iny + inv[2] * inz + inv[3] * d;
+        const y = inv[4] * inx + inv[5] * iny + inv[6] * inz + inv[7] * d;
+        const z = inv[8] * inx + inv[9] * iny + inv[10] * inz + inv[11] * d;
+        if (x !== 0 || y !== 0 || z !== 0) {
+            out.normal[0] = x;
+            out.normal[1] = y;
+            out.normal[2] = z;
+            out.constant = inv[12] * inx + inv[13] * iny + inv[14] * inz + inv[15] * d;
+            return normalize(out, out);
+        }
+    }
+
+    // Fall back to transforming a point and direction for singular matrices or planes at infinity.
+    const px = inx * -d;
+    const py = iny * -d;
+    const pz = inz * -d;
 
     // transform normal (rotation part only)
     let nx = matrix[0] * inx + matrix[4] * iny + matrix[8] * inz;

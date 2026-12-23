@@ -136,6 +136,28 @@ describe('plane3', () => {
             expect(out.constant).toBeCloseTo(-5, 10);
         });
 
+        it('keeps points on the plane after nonuniform scaling and translation in place', () => {
+            const p = plane3.fromNormalAndPoint(plane3.create(), [Math.SQRT1_2, Math.SQRT1_2, 0], [2, 0, 0]);
+            const matrix: Mat4 = [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, -1, 0, 1];
+
+            plane3.transform(p, p, matrix);
+
+            // x + y = 2 becomes x + 2y = 5
+            expect(plane3.distanceToPoint(p, [7, -1, 0])).toBeCloseTo(0, 10);
+            expect(plane3.distanceToPoint(p, [3, 1, 0])).toBeCloseTo(0, 10);
+            expect(plane3.distanceToPoint(p, [0, 0, 0])).toBeCloseTo(-Math.sqrt(5), 10);
+        });
+
+        it('transforms the whole plane equation under perspective', () => {
+            // Dividing by w = z + 1 maps x = 1 to x + z = 1
+            const matrix: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1];
+            const p = plane3.fromNormalAndConstant(plane3.create(), [1, 0, 0], -1);
+            const out = plane3.transform(plane3.create(), p, matrix);
+
+            expect(plane3.distanceToPoint(out, [0.5, 0, 0.5])).toBeCloseTo(0, 10);
+            expect(out.normal[2]).toBeCloseTo(Math.SQRT1_2, 10);
+        });
+
         it('rotates the normal (90° about X: +Z → -Y)', () => {
             // column-major rotation of +90° about X
             const rot: Mat4 = [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1];
