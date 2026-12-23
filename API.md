@@ -1128,6 +1128,7 @@ import { easing } from 'math/time';
 
 - `easing.exp(t: number)`
 - `easing.linear(t: number)`
+- `easing.hermite(t: number, startSlope: number, endSlope: number)` — Cubic Hermite easing from 0 to 1 with a chosen slope at each end. `0, 0` is smoothstep, `1, 1` is linear, and slopes from 0 to 3 never overshoot.
 - `easing.sineIn(x: number)`
 - `easing.sineOut(x: number)`
 - `easing.sineInOut(x: number)`
