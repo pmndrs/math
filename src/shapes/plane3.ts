@@ -14,17 +14,6 @@ export type Plane3 = { normal: Vec3; constant: number };
 
 const _transform_inverse = /* @__PURE__ */ mat4.create();
 
-const _edgeOn_a = /* @__PURE__ */ vec3.create();
-const _edgeOn_b = /* @__PURE__ */ vec3.create();
-const _edgeOn_c = /* @__PURE__ */ vec3.create();
-const _edgeOn_bc = /* @__PURE__ */ vec3.create();
-const _edgeOn_ca = /* @__PURE__ */ vec3.create();
-const _edgeOn_ab = /* @__PURE__ */ vec3.create();
-const _edgeOn_flattened = /* @__PURE__ */ vec3.create();
-const _edgeOn_line = /* @__PURE__ */ vec3.create();
-const _edgeOn_point = /* @__PURE__ */ vec3.create();
-const _edgeOn_front = /* @__PURE__ */ vec3.create();
-
 /**
  * Creates a new plane with normal (0, 1, 0) and constant 0
  * @returns A new plane
@@ -232,7 +221,25 @@ export function transform(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>
         // Scales extreme enough to underflow or overflow take the general path.
         if (cofactorsSq > 1e-270 && cofactorsSq < Infinity) {
             // The cofactors cancel to rounding error when the matrix flattens space and the plane is edge-on to that.
-            if (lengthSq <= cofactorsSq * 1e-24) return transformEdgeOn(out, plane, matrix);
+            // The plane collapses to a line, so give the plane through it that's perpendicular to the flattened surface.
+            // That's the pseudoinverse transpose, which for a rank 2 matrix scales to |M|² q - M Mᵀ q, where q = M n.
+            if (lengthSq <= cofactorsSq * 1e-24) {
+                const qx = ax * inx + bx * iny + cx * inz;
+                const qy = ay * inx + by * iny + cy * inz;
+                const qz = az * inx + bz * iny + cz * inz;
+                const aq = ax * qx + ay * qy + az * qz;
+                const bq = bx * qx + by * qy + bz * qz;
+                const cq = cx * qx + cy * qy + cz * qz;
+                const m = ax * ax + ay * ay + az * az + bx * bx + by * by + bz * bz + cx * cx + cy * cy + cz * cz;
+                const normal = out.normal;
+                normal[0] = m * qx - (ax * aq + bx * bq + cx * cq);
+                normal[1] = m * qy - (ay * aq + by * bq + cy * cq);
+                normal[2] = m * qz - (az * aq + bz * bq + cz * cq);
+                vec3.normalize(normal, normal);
+                out.constant =
+                    normal[0] * (d * qx - matrix[12]) + normal[1] * (d * qy - matrix[13]) + normal[2] * (d * qz - matrix[14]);
+                return out;
+            }
 
             const scale = (det < 0 ? -1 : 1) / Math.sqrt(lengthSq);
             const nx = x * scale;
@@ -292,41 +299,6 @@ export function transform(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>
     out.normal[2] = nz;
     out.constant = -(nx * tpx + ny * tpy + nz * tpz);
 
-    return out;
-}
-
-/**
- * Transforms a plane by an affine matrix that flattens space onto a surface the plane is edge-on to.
- * The plane collapses to a line. Of the planes through that line, this gives the one perpendicular to the surface,
- * which is what a flattening scale gives as it approaches zero.
- */
-function transformEdgeOn(out: Plane3, plane: Const<Plane3>, matrix: Const<Mat4>): Plane3 {
-    const a = vec3.set(_edgeOn_a, matrix[0], matrix[1], matrix[2]);
-    const b = vec3.set(_edgeOn_b, matrix[4], matrix[5], matrix[6]);
-    const c = vec3.set(_edgeOn_c, matrix[8], matrix[9], matrix[10]);
-    const bc = vec3.cross(_edgeOn_bc, b, c);
-    const ca = vec3.cross(_edgeOn_ca, c, a);
-    const ab = vec3.cross(_edgeOn_ab, a, b);
-
-    // The cofactor columns are all parallel to the surface's normal, so take the longest.
-    let surface = bc;
-    if (vec3.squaredLength(ca) > vec3.squaredLength(surface)) surface = ca;
-    if (vec3.squaredLength(ab) > vec3.squaredLength(surface)) surface = ab;
-
-    // The direction that gets flattened, and the direction of the line the plane collapses to.
-    const flattened = vec3.set(_edgeOn_flattened, vec3.dot(bc, surface), vec3.dot(ca, surface), vec3.dot(ab, surface));
-    vec3.normalize(flattened, flattened);
-    const line = vec3.cross(_edgeOn_line, plane.normal, flattened);
-    mat4.multiply3x3Vec(line, matrix, line);
-
-    const point = vec3.scale(_edgeOn_point, plane.normal, -plane.constant);
-    vec3.transformMat4(point, point, matrix);
-    const front = mat4.multiply3x3Vec(_edgeOn_front, matrix, plane.normal);
-
-    vec3.cross(out.normal, line, surface);
-    vec3.normalize(out.normal, out.normal);
-    if (vec3.dot(out.normal, front) < 0) vec3.negate(out.normal, out.normal);
-    out.constant = -vec3.dot(out.normal, point);
     return out;
 }
 
