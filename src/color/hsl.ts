@@ -67,7 +67,7 @@ export function fromColor(out: HSL, c: Const<Color>): HSL {
 
 /** Write the linear Color of an HSL into `out`. Returns `out`. */
 export function toColor(out: Color, a: Const<HSL>): Color {
-    const h = a[0];
+    const h = a[0] - Math.floor(a[0]); // wrap into [0, 1)
     const s = a[1];
     const l = a[2];
 
