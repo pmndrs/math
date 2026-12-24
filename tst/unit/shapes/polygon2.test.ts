@@ -335,5 +335,16 @@ describe('polygon2', () => {
             expect(polygon2.intersectsSegment(square, 4, [2, 2], [3, 3])).toBe(false);
             expect(polygon2.intersectsSegment(square, 4, [-1, -1], [-2, -2])).toBe(false);
         });
+
+        it('returns true when the segment passes exactly through vertices', () => {
+            expect(polygon2.intersectsSegment(square, 4, [-1, -1], [2, 2])).toBe(true);
+            expect(polygon2.intersectsSegment(square, 4, [-1, 0], [2, 0])).toBe(true);
+            expect(polygon2.intersectsSegment(square, 4, [-1, 1], [1, -1])).toBe(true);
+        });
+
+        it('returns false when the segment stops short of a vertex on its line', () => {
+            expect(polygon2.intersectsSegment(square, 4, [-2, -2], [-1, -1])).toBe(false);
+            expect(polygon2.intersectsSegment(square, 4, [2, 2], [2, 2])).toBe(false);
+        });
     });
 });
