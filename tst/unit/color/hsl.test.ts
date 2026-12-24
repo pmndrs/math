@@ -53,4 +53,12 @@ describe('hsl', () => {
         expect(out[1]).toBe(1); // 0.5 + 0.8 clamped
         expect(out[2]).toBe(0); // 0.5 - 1 clamped
     });
+
+    it('toColor wraps hues outside [0, 1]', () => {
+        const blue = hsl.toColor(color.create(), [2 / 3, 1, 0.5]);
+        for (const turns of [-3, -2, -1, 1, 2, 3]) {
+            const c = hsl.toColor(color.create(), [2 / 3 + turns, 1, 0.5]);
+            for (let i = 0; i < 3; i++) expect(c[i]).toBeCloseTo(blue[i], 10);
+        }
+    });
 });
