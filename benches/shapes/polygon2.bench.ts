@@ -15,6 +15,17 @@ function makePolygon(sides: number): number[] {
     return verts;
 }
 
+// A concave star with alternating radii, large enough for per-edge cost to dominate.
+function makeStar(sides: number): number[] {
+    const verts: number[] = [];
+    for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        const r = i % 2 === 0 ? 5 : 3;
+        verts.push(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    return verts;
+}
+
 function makePoints(seed: number): Vec2[] {
     const rand = mulberry32.create(seed);
     const out: Vec2[] = [];
@@ -155,6 +166,35 @@ group('polygon2 ops 10k @shapes @polygon2', () => {
             let acc = 0;
             for (let i = 0; i < N; i++) {
                 if (polygon2.intersectsSegment(poly, SIDES, points[i], points2[i])) acc++;
+            }
+            return acc;
+        };
+        return acc;
+    });
+});
+
+group('polygon2 concave 64 verts 10k @shapes @polygon2', () => {
+    const SIDES = 64;
+    const star = makeStar(SIDES);
+
+    bench('containsPoint concave', function* () {
+        const points = makePoints(1);
+        const acc = yield () => {
+            let acc = 0;
+            for (let i = 0; i < N; i++) {
+                if (polygon2.containsPoint(star, SIDES, points[i])) acc++;
+            }
+            return acc;
+        };
+        return acc;
+    });
+
+    bench('signedDistance concave', function* () {
+        const points = makePoints(1);
+        const acc = yield () => {
+            let acc = 0;
+            for (let i = 0; i < N; i++) {
+                acc += polygon2.signedDistance(star, SIDES, points[i]);
             }
             return acc;
         };

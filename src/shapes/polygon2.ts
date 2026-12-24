@@ -54,38 +54,38 @@ export function area(vertices: readonly number[], n: number): number {
  * @returns true if the point is inside (or on the boundary of) the polygon
  */
 export function containsPoint(vertices: readonly number[], n: number, point: Const<Vec2>): boolean {
-    let inside = false;
     const x = point[0];
     const y = point[1];
+    let inside = false;
+    let xj = vertices[n * 2 - 2];
+    let yj = vertices[n * 2 - 1];
 
-    for (let i = 0, j = n - 1; i < n; j = i++) {
+    // An edge counts as a crossing when y is in [low, high), so a vertex or
+    // horizontal edge level with the point is never counted twice.
+    for (let i = 0; i < n; i++) {
         const xi = vertices[i * 2];
         const yi = vertices[i * 2 + 1];
-        const xj = vertices[j * 2];
-        const yj = vertices[j * 2 + 1];
 
-        // Signed area of the triangle (j, i, point): zero when the point lies on
-        // the edge, sign tells which side it is on.
-        const where = (yi - yj) * (x - xi) - (xi - xj) * (y - yi);
-
-        // A crossing is counted when y is in [low, high) for both edge directions, so
-        // a vertex or horizontal edge level with the point is never counted twice.
-        if (yj < yi) {
-            // Upward edge
-            if (y >= yj && y <= yi) {
-                if (where === 0) return true; // on edge
-                if (where > 0 && y < yi) inside = !inside;
+        if (yj <= y) {
+            if (yi > y) {
+                // Upward crossing. The signed area of (j, i, point) is zero when the
+                // point lies on the edge, its sign tells which side it is on.
+                const where = (yi - yj) * (x - xi) - (xi - xj) * (y - yi);
+                if (where === 0) return true;
+                if (where > 0) inside = !inside;
+            } else if (yi === y && (xi === x || (yj === y && xi > x !== xj > x))) {
+                // Point lies on vertex i or on a horizontal edge.
+                return true;
             }
-        } else if (yi < yj) {
-            // Downward edge
-            if (y >= yi && y <= yj) {
-                if (where === 0) return true; // on edge
-                if (where < 0 && y < yj) inside = !inside;
-            }
-        } else if (y === yi && ((x >= xj && x <= xi) || (x >= xi && x <= xj))) {
-            // Point lies on a horizontal edge.
-            return true;
+        } else if (yi <= y) {
+            // Downward crossing
+            const where = (yi - yj) * (x - xi) - (xi - xj) * (y - yi);
+            if (where === 0) return true;
+            if (where < 0) inside = !inside;
         }
+
+        xj = xi;
+        yj = yi;
     }
 
     return inside;
@@ -334,7 +334,7 @@ export function closestPoint(out: Vec2, vertices: readonly number[], n: number, 
 /**
  * Returns the distance from `point` to the polygon's boundary, signed so that
  * points inside the polygon get a negative distance and points outside get a
- * positive one.
+ * positive one. Points on the boundary return zero.
  *
  * @param vertices polygon vertices as a flat array `[x0, y0, x1, y1, ...]`
  * @param n number of vertices to read from `vertices`
@@ -342,29 +342,50 @@ export function closestPoint(out: Vec2, vertices: readonly number[], n: number, 
  * @returns the signed distance (negative inside, positive outside)
  */
 export function signedDistance(vertices: readonly number[], n: number, point: Const<Vec2>): number {
-    const px = point[0];
-    const py = point[1];
+    const x = point[0];
+    const y = point[1];
     let bestDistSq = Number.POSITIVE_INFINITY;
+    let inside = false;
+    let xj = vertices[n * 2 - 2];
+    let yj = vertices[n * 2 - 1];
 
-    for (let i = 0, j = n - 1; i < n; j = i++) {
-        const ax = vertices[j * 2];
-        const ay = vertices[j * 2 + 1];
-        const abx = vertices[i * 2] - ax;
-        const aby = vertices[i * 2 + 1] - ay;
+    for (let i = 0; i < n; i++) {
+        const xi = vertices[i * 2];
+        const yi = vertices[i * 2 + 1];
+        const ex = xi - xj;
+        const ey = yi - yj;
 
-        const d = abx * abx + aby * aby;
-        let t = d > 0 ? ((px - ax) * abx + (py - ay) * aby) / d : 0;
+        const d = ex * ex + ey * ey;
+        let t = d > 0 ? ((x - xj) * ex + (y - yj) * ey) / d : 0;
         if (t < 0) t = 0;
         else if (t > 1) t = 1;
 
-        const dx = px - (ax + t * abx);
-        const dy = py - (ay + t * aby);
+        const dx = x - (xj + t * ex);
+        const dy = y - (yj + t * ey);
         const distSq = dx * dx + dy * dy;
         if (distSq < bestDistSq) bestDistSq = distSq;
+
+        // Same crossing and boundary rules as containsPoint, so the two always agree.
+        if (yj <= y) {
+            if (yi > y) {
+                const where = ey * (x - xi) - ex * (y - yi);
+                if (where === 0) return 0;
+                if (where > 0) inside = !inside;
+            } else if (yi === y && (xi === x || (yj === y && xi > x !== xj > x))) {
+                return 0;
+            }
+        } else if (yi <= y) {
+            const where = ey * (x - xi) - ex * (y - yi);
+            if (where === 0) return 0;
+            if (where < 0) inside = !inside;
+        }
+
+        xj = xi;
+        yj = yi;
     }
 
     const dist = Math.sqrt(bestDistSq);
-    return containsPoint(vertices, n, point) ? -dist : dist;
+    return inside ? -dist : dist;
 }
 
 const _projA: [number, number] = [0, 0];
