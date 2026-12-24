@@ -417,7 +417,7 @@ export function overlapConvex(verticesA: readonly number[], numA: number, vertic
 
 /**
  * Tests whether the segment `a`-`b` intersects the polygon, i.e. it has an
- * endpoint inside the polygon or crosses one of its edges. Works for convex and
+ * endpoint inside the polygon or touches its boundary. Works for convex and
  * concave polygons.
  *
  * @param vertices polygon vertices as a flat array `[x0, y0, x1, y1, ...]`
@@ -427,37 +427,73 @@ export function overlapConvex(verticesA: readonly number[], numA: number, vertic
  * @returns true if the segment intersects the polygon
  */
 export function intersectsSegment(vertices: readonly number[], n: number, a: Const<Vec2>, b: Const<Vec2>): boolean {
-    if (containsPoint(vertices, n, a) || containsPoint(vertices, n, b)) return true;
-
     const ax = a[0];
     const ay = a[1];
-    const abx = b[0] - ax;
-    const aby = b[1] - ay;
+    const bx = b[0];
+    const by = b[1];
+    const abx = bx - ax;
+    const aby = by - ay;
+    const abLenSq = abx * abx + aby * aby;
 
-    for (let i = 0, j = n - 1; i < n; j = i++) {
-        const cx = vertices[j * 2];
-        const cy = vertices[j * 2 + 1];
-        const dx = vertices[i * 2];
-        const dy = vertices[i * 2 + 1];
+    let aInside = false;
+    let bInside = false;
+    let xj = vertices[n * 2 - 2];
+    let yj = vertices[n * 2 - 1];
+    let sideJ = abx * (yj - ay) - aby * (xj - ax);
 
-        // Proper segment intersection via perp products (sign-of-area test).
-        const a1 = abx * (dy - ay) - aby * (dx - ax); // (b-a) x (d-a)
-        const a2 = abx * (cy - ay) - aby * (cx - ax); // (b-a) x (c-a)
+    for (let i = 0; i < n; i++) {
+        const xi = vertices[i * 2];
+        const yi = vertices[i * 2 + 1];
+        const ex = xi - xj;
+        const ey = yi - yj;
 
-        // The segment passes exactly through vertex c, so neither adjacent edge crosses it properly.
-        if (a2 === 0) {
-            const t = abx * (cx - ax) + aby * (cy - ay);
-            if (t > 0 && t < abx * abx + aby * aby) return true;
+        // Which side of the line through a and b vertex i is on.
+        const sideI = abx * (yi - ay) - aby * (xi - ax);
+
+        if (sideI === 0) {
+            // Vertex i is on the line, so test whether it is between a and b.
+            const t = abx * (xi - ax) + aby * (yi - ay);
+            if (t > 0 && t < abLenSq) return true;
+        } else if (sideI > 0 ? sideJ < 0 : sideJ > 0) {
+            // The edge spans the line, so it is hit unless a and b are on the same side of it.
+            const whereA = ey * (ax - xi) - ex * (ay - yi);
+            const whereB = ey * (bx - xi) - ex * (by - yi);
+            if (!((whereA > 0 && whereB > 0) || (whereA < 0 && whereB < 0))) return true;
         }
 
-        if (a1 * a2 < 0) {
-            const cdx = dx - cx;
-            const cdy = dy - cy;
-            const a3 = cdx * (ay - cy) - cdy * (ax - cx); // (d-c) x (a-c)
-            const a4 = a3 + a2 - a1;
-            if (a3 * a4 < 0) return true;
+        // Same crossing and boundary rules as containsPoint, for a then b.
+        if (yj <= ay) {
+            if (yi > ay) {
+                const where = ey * (ax - xi) - ex * (ay - yi);
+                if (where === 0) return true;
+                if (where > 0) aInside = !aInside;
+            } else if (yi === ay && (xi === ax || (yj === ay && xi > ax !== xj > ax))) {
+                return true;
+            }
+        } else if (yi <= ay) {
+            const where = ey * (ax - xi) - ex * (ay - yi);
+            if (where === 0) return true;
+            if (where < 0) aInside = !aInside;
         }
+
+        if (yj <= by) {
+            if (yi > by) {
+                const where = ey * (bx - xi) - ex * (by - yi);
+                if (where === 0) return true;
+                if (where > 0) bInside = !bInside;
+            } else if (yi === by && (xi === bx || (yj === by && xi > bx !== xj > bx))) {
+                return true;
+            }
+        } else if (yi <= by) {
+            const where = ey * (bx - xi) - ex * (by - yi);
+            if (where === 0) return true;
+            if (where < 0) bInside = !bInside;
+        }
+
+        xj = xi;
+        yj = yi;
+        sideJ = sideI;
     }
 
-    return false;
+    return aInside || bInside;
 }
