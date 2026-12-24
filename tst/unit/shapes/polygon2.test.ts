@@ -342,6 +342,19 @@ describe('polygon2', () => {
             expect(polygon2.intersectsSegment(square, 4, [-1, 1], [1, -1])).toBe(true);
         });
 
+        it('is true when an endpoint touches the boundary', () => {
+            expect(polygon2.intersectsSegment(square, 4, [0.5, 1], [0.5, 2])).toBe(true);
+            expect(polygon2.intersectsSegment(square, 4, [2, 2], [1, 1])).toBe(true);
+            expect(polygon2.intersectsSegment(square, 4, [0.2, 0], [0.8, 0])).toBe(true); // along an edge
+        });
+
+        it('is false when the segment passes through a concave notch', () => {
+            const notched = [0, 0, 4, 0, 4, 4, 2, 1, 0, 4];
+            expect(polygon2.intersectsSegment(notched, 5, [1.5, 3], [2.5, 3])).toBe(false);
+            expect(polygon2.intersectsSegment(notched, 5, [0.5, 3], [3.5, 3])).toBe(true);
+            expect(polygon2.intersectsSegment(notched, 5, [-1, 3.5], [5, 3.5])).toBe(true);
+        });
+
         it('returns false when the segment stops short of a vertex on its line', () => {
             expect(polygon2.intersectsSegment(square, 4, [-2, -2], [-1, -1])).toBe(false);
             expect(polygon2.intersectsSegment(square, 4, [2, 2], [2, 2])).toBe(false);

@@ -148,6 +148,21 @@ group('polygon2 ops 10k @shapes @polygon2', () => {
         return acc;
     });
 
+    bench('intersectsSegment concave', function* () {
+        // a 64 vertex star with alternating radii
+        const star = makePolygon(64).map((v, i) => (i % 4 < 2 ? v : v * 0.6));
+        const points = makePoints(1);
+        const points2 = makePoints(2);
+        const acc = yield () => {
+            let acc = 0;
+            for (let i = 0; i < N; i++) {
+                if (polygon2.intersectsSegment(star, 64, points[i], points2[i])) acc++;
+            }
+            return acc;
+        };
+        return acc;
+    });
+
     bench('intersectsSegment', function* () {
         const points = makePoints(1);
         const points2 = makePoints(2);
