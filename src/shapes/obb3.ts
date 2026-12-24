@@ -10,7 +10,6 @@ import type { Box3 } from './box3';
 /** An oriented bounding box in 3D space */
 export type OBB3 = { center: Vec3; halfExtents: Vec3; rotation: Mat3 };
 
-
 export function create(): OBB3 {
     return { center: [0, 0, 0], halfExtents: [1, 1, 1], rotation: mat3.create() };
 }
@@ -79,7 +78,12 @@ export function set(out: OBB3, center: Const<Vec3>, halfExtents: Const<Vec3>, ro
  * @param q - The quaternion representing the OBB's orientation
  * @returns out
  */
-export function setFromCenterHalfExtentsQuaternion(out: OBB3, center: Const<Vec3>, halfExtents: Const<Vec3>, q: Const<Quat>): OBB3 {
+export function setFromCenterHalfExtentsQuaternion(
+    out: OBB3,
+    center: Const<Vec3>,
+    halfExtents: Const<Vec3>,
+    q: Const<Quat>,
+): OBB3 {
     out.center[0] = center[0];
     out.center[1] = center[1];
     out.center[2] = center[2];
@@ -511,14 +515,15 @@ export function intersectsBox3(obb: Const<OBB3>, aabb: Const<Box3>): boolean {
  * This can be used to transform the bounding volume with the world matrix
  * of a 3D object to keep both entities in sync.
  *
+ * The result is exact when the transformed shape is still a box. Non-uniform scale
+ * can skew a rotated box, in which case the result is a box enclosing the skewed shape.
+ *
  * @param out - The transformed OBB
  * @param obb - The OBB to transform
  * @param matrix - The 4x4 transformation matrix
  * @returns out
  */
 export function applyMatrix4(out: OBB3, obb: Const<OBB3>, matrix: Const<Mat4>): OBB3 {
-    // read the upper-left 3x3 (the affine linear part) into locals once. Columns
-    // m0*, m1*, m2* correspond to mat4 columns 0, 1, 2.
     const m00 = matrix[0];
     const m01 = matrix[1];
     const m02 = matrix[2];
@@ -529,61 +534,86 @@ export function applyMatrix4(out: OBB3, obb: Const<OBB3>, matrix: Const<Mat4>): 
     const m21 = matrix[9];
     const m22 = matrix[10];
 
-    // extract scale as the length of each column (always non-negative).
-    const sx = Math.sqrt(m00 * m00 + m01 * m01 + m02 * m02);
-    const sy = Math.sqrt(m10 * m10 + m11 * m11 + m12 * m12);
-    const sz = Math.sqrt(m20 * m20 + m21 * m21 + m22 * m22);
-
-    // handle negative scale (reflection).
-    // for an affine matrix the 4x4 determinant equals the upper-left 3x3 determinant, so we only need that (and only its sign).
-    // the reflection is folded into the first axis of the combined rotation below, so that the basis stays right-handed while the half extents remain positive.
-    const det = m00 * (m11 * m22 - m21 * m12) - m10 * (m01 * m22 - m21 * m02) + m20 * (m01 * m12 - m11 * m02);
-    const flip = det < 0 ? -1 : 1;
-    const invSX = 1 / sx;
-    const invSY = 1 / sy;
-    const invSZ = 1 / sz;
-
-    // normalized rotation columns (scale removed).
-    const r00 = m00 * invSX;
-    const r01 = m01 * invSX;
-    const r02 = m02 * invSX;
-    const r10 = m10 * invSY;
-    const r11 = m11 * invSY;
-    const r12 = m12 * invSY;
-    const r20 = m20 * invSZ;
-    const r21 = m21 * invSZ;
-    const r22 = m22 * invSZ;
-
-    // cache the obb's rotation before writing to out.rotation (supports out === obb).
+    // transform each box axis by the upper-left 3x3 (the affine linear part).
     const q = obb.rotation;
-    const q0 = q[0];
-    const q1 = q[1];
-    const q2 = q[2];
-    const q3 = q[3];
-    const q4 = q[4];
-    const q5 = q[5];
-    const q6 = q[6];
-    const q7 = q[7];
-    const q8 = q[8];
+    const xx = m00 * q[0] + m10 * q[1] + m20 * q[2];
+    const xy = m01 * q[0] + m11 * q[1] + m21 * q[2];
+    const xz = m02 * q[0] + m12 * q[1] + m22 * q[2];
+    const yx = m00 * q[3] + m10 * q[4] + m20 * q[5];
+    const yy = m01 * q[3] + m11 * q[4] + m21 * q[5];
+    const yz = m02 * q[3] + m12 * q[4] + m22 * q[5];
+    const zx = m00 * q[6] + m10 * q[7] + m20 * q[8];
+    const zy = m01 * q[6] + m11 * q[7] + m21 * q[8];
+    const zz = m02 * q[6] + m12 * q[7] + m22 * q[8];
 
-    // combine rotations: out.rotation = extractedRotation * obb.rotation (inlined mat3.multiply).
-    const outRotation = out.rotation;
-    outRotation[0] = flip * (q0 * r00 + q1 * r10 + q2 * r20);
-    outRotation[1] = flip * (q0 * r01 + q1 * r11 + q2 * r21);
-    outRotation[2] = flip * (q0 * r02 + q1 * r12 + q2 * r22);
-    outRotation[3] = q3 * r00 + q4 * r10 + q5 * r20;
-    outRotation[4] = q3 * r01 + q4 * r11 + q5 * r21;
-    outRotation[5] = q3 * r02 + q4 * r12 + q5 * r22;
-    outRotation[6] = q6 * r00 + q7 * r10 + q8 * r20;
-    outRotation[7] = q6 * r01 + q7 * r11 + q8 * r21;
-    outRotation[8] = q6 * r02 + q7 * r12 + q8 * r22;
+    const xLenSq = xx * xx + xy * xy + xz * xz;
+    const yLenSq = yx * yx + yy * yy + yz * yz;
+    const zLenSq = zx * zx + zy * zy + zz * zz;
+    const xDotY = xx * yx + xy * yy + xz * yz;
+    const xDotZ = xx * zx + xy * zy + xz * zz;
+    const yDotZ = yx * zx + yy * zy + yz * zz;
 
-    // scale half extents (sx/sy/sz are already the positive scale magnitudes).
+    // a reflection makes the axes left-handed. flipping the x axis keeps the rotation right-handed.
+    const mirrored = xx * (yy * zz - yz * zy) + xy * (yz * zx - yx * zz) + xz * (yx * zy - yy * zx) < 0;
+
     const he = obb.halfExtents;
+    const hx = he[0];
+    const hy = he[1];
+    const hz = he[2];
+    const outRotation = out.rotation;
     const outHalfExtents = out.halfExtents;
-    outHalfExtents[0] = he[0] * sx;
-    outHalfExtents[1] = he[1] * sy;
-    outHalfExtents[2] = he[2] * sz;
+
+    // the shape is still a box when the cosine between every pair of axes is below 1e-6,
+    // which allows for rounding in single precision data.
+    // the comparison is strict so that an axis scaled to zero takes the other branch.
+    if (
+        xDotY * xDotY < 1e-12 * xLenSq * yLenSq &&
+        xDotZ * xDotZ < 1e-12 * xLenSq * zLenSq &&
+        yDotZ * yDotZ < 1e-12 * yLenSq * zLenSq
+    ) {
+        const xLen = Math.sqrt(xLenSq);
+        const yLen = Math.sqrt(yLenSq);
+        const zLen = Math.sqrt(zLenSq);
+        const invX = (mirrored ? -1 : 1) / xLen;
+        const invY = 1 / yLen;
+        const invZ = 1 / zLen;
+
+        outRotation[0] = xx * invX;
+        outRotation[1] = xy * invX;
+        outRotation[2] = xz * invX;
+        outRotation[3] = yx * invY;
+        outRotation[4] = yy * invY;
+        outRotation[5] = yz * invY;
+        outRotation[6] = zx * invZ;
+        outRotation[7] = zy * invZ;
+        outRotation[8] = zz * invZ;
+
+        outHalfExtents[0] = hx * xLen;
+        outHalfExtents[1] = hy * yLen;
+        outHalfExtents[2] = hz * zLen;
+    } else {
+        outRotation[0] = xx * hx;
+        outRotation[1] = xy * hx;
+        outRotation[2] = xz * hx;
+        outRotation[3] = yx * hy;
+        outRotation[4] = yy * hy;
+        outRotation[5] = yz * hy;
+        outRotation[6] = zx * hz;
+        outRotation[7] = zy * hz;
+        outRotation[8] = zz * hz;
+        rotationFromEdges(outRotation, mirrored);
+
+        // project the skewed box onto each new axis to get the half extents that enclose it.
+        for (let i = 0; i < 3; i++) {
+            const ax = outRotation[i * 3];
+            const ay = outRotation[i * 3 + 1];
+            const az = outRotation[i * 3 + 2];
+            outHalfExtents[i] =
+                hx * Math.abs(ax * xx + ay * xy + az * xz) +
+                hy * Math.abs(ax * yx + ay * yy + az * yz) +
+                hz * Math.abs(ax * zx + ay * zy + az * zz);
+        }
+    }
 
     // transform center through the full matrix (rotation + translation, inlined transformMat4).
     const c = obb.center;
@@ -598,4 +628,78 @@ export function applyMatrix4(out: OBB3, obb: Const<OBB3>, matrix: Const<Mat4>): 
     outCenter[2] = (m02 * cx + m12 * cy + m22 * cz + matrix[14]) / w;
 
     return out;
+}
+
+/**
+ * Replaces the three edge vectors in `r` with a right-handed rotation close to them, using
+ * Gram-Schmidt. The longest edge keeps its direction, then the longest of what remains,
+ * which gives a tight enclosing box. Parallel and zero edges still give a valid rotation.
+ */
+function rotationFromEdges(r: Mat3, mirrored: boolean): void {
+    const xLenSq = r[0] * r[0] + r[1] * r[1] + r[2] * r[2];
+    const yLenSq = r[3] * r[3] + r[4] * r[4] + r[5] * r[5];
+    const zLenSq = r[6] * r[6] + r[7] * r[7] + r[8] * r[8];
+
+    // offsets of the longest edge a, and of b and c so that a, b, c are in cyclic order.
+    const a = xLenSq >= yLenSq && xLenSq >= zLenSq ? 0 : yLenSq >= zLenSq ? 3 : 6;
+    const b = (a + 3) % 9;
+    const c = (a + 6) % 9;
+
+    const aLen = Math.sqrt(Math.max(xLenSq, yLenSq, zLenSq));
+    const ax = aLen > 0 ? r[a] / aLen : 1;
+    const ay = aLen > 0 ? r[a + 1] / aLen : 0;
+    const az = aLen > 0 ? r[a + 2] / aLen : 0;
+
+    // remove the direction of a from b and c.
+    const bDotA = r[b] * ax + r[b + 1] * ay + r[b + 2] * az;
+    const bx = r[b] - bDotA * ax;
+    const by = r[b + 1] - bDotA * ay;
+    const bz = r[b + 2] - bDotA * az;
+    const bLenSq = bx * bx + by * by + bz * bz;
+    const cDotA = r[c] * ax + r[c + 1] * ay + r[c + 2] * az;
+    const cx = r[c] - cDotA * ax;
+    const cy = r[c + 1] - cDotA * ay;
+    const cz = r[c + 2] - cDotA * az;
+    const cLenSq = cx * cx + cy * cy + cz * cz;
+
+    // the second axis is whichever of b and c has more left.
+    const useB = bLenSq >= cLenSq;
+    let ux = useB ? bx : cx;
+    let uy = useB ? by : cy;
+    let uz = useB ? bz : cz;
+    let uLenSq = useB ? bLenSq : cLenSq;
+    if (!(uLenSq > 1e-16 * aLen * aLen)) {
+        // every edge is along a, so any perpendicular direction works.
+        const alongX = Math.abs(ax) > 0.5;
+        ux = alongX ? -ay : 0;
+        uy = alongX ? ax : -az;
+        uz = alongX ? 0 : ay;
+        uLenSq = ux * ux + uy * uy + uz * uz;
+    }
+    const uLen = Math.sqrt(uLenSq);
+    ux /= uLen;
+    uy /= uLen;
+    uz /= uLen;
+
+    // the third axis completes the right-handed rotation.
+    const sign = useB ? 1 : -1;
+    const second = useB ? b : c;
+    const third = useB ? c : b;
+    r[a] = ax;
+    r[a + 1] = ay;
+    r[a + 2] = az;
+    r[second] = ux;
+    r[second + 1] = uy;
+    r[second + 2] = uz;
+    r[third] = sign * (ay * uz - az * uy);
+    r[third + 1] = sign * (az * ux - ax * uz);
+    r[third + 2] = sign * (ax * uy - ay * ux);
+
+    // for a reflection the third axis is the one that got flipped. move the flip to x.
+    if (mirrored && third !== 0) {
+        for (let i = 0; i < 3; i++) {
+            r[i] = -r[i];
+            r[third + i] = -r[third + i];
+        }
+    }
 }

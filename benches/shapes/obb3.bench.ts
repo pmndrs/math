@@ -160,4 +160,21 @@ group("obb3 ops 10k @shapes @obb3", () => {
     };
     return [acc, ...out.center, ...out.halfExtents, ...out.rotation];
   });
+
+  bench("applyMatrix4 skewed", function* () {
+    const obbs = makeOBBs(1);
+    // non-uniform scale on a rotated box, so the result has to enclose a skewed shape
+    const mats = makeMats(2).map((m) => mat4.scale(m, m, [2, 0.5, 3]));
+    const out = obb3.create();
+
+    const acc = yield () => {
+      let acc = 0;
+      for (let i = 0; i < N; i++) {
+        obb3.applyMatrix4(out, obbs[i], mats[i]);
+        acc += out.center[0];
+      }
+      return acc;
+    };
+    return [acc, ...out.center, ...out.halfExtents, ...out.rotation];
+  });
 });
