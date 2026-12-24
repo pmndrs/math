@@ -94,8 +94,7 @@ export function toColor(out: Color, a: Const<HSL>): Color {
  */
 export function lerp(out: HSL, a: Const<HSL>, b: Const<HSL>, t: number): HSL {
     let dh = b[0] - a[0];
-    if (dh > 0.5) dh -= 1;
-    else if (dh < -0.5) dh += 1;
+    if (Math.abs(dh) > 0.5) dh -= Math.round(dh); // wrap into [-0.5, 0.5]
 
     let h = a[0] + dh * t;
     h -= Math.floor(h); // wrap into [0, 1)
