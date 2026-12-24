@@ -169,6 +169,15 @@ describe('quat2', () => {
             expect(result[2]).toBeCloseTo(Math.sin(Math.PI / 4));
             expect(result[3]).toBeCloseTo(Math.cos(Math.PI / 4));
         });
+
+        it('should ignore non-uniform scale', () => {
+            const q = quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 4);
+            const matrix = mat4.fromRotationTranslationScale(mat4.create(), q, [2, 3, 4], [2, 1.5, 0.8]);
+
+            const result = quat2.fromMat4(quat2.create(), matrix);
+
+            expect(quat2.equals(result, quat2.fromRotationTranslation(quat2.create(), q, [2, 3, 4]))).toBe(true);
+        });
     });
 
     describe('getReal', () => {
