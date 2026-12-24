@@ -54,6 +54,13 @@ describe('hsl', () => {
         expect(out[2]).toBe(0); // 0.5 - 1 clamped
     });
 
+    it('lerp takes the shortest path between hues any number of turns apart', () => {
+        for (const turns of [-3, -1, 0, 1, 3]) {
+            const out = hsl.lerp(hsl.create(), [0.9, 1, 0.5], [0.1 + turns, 1, 0.5], 0.25);
+            expect(out[0]).toBeCloseTo(0.95, 10);
+        }
+    });
+
     it('toColor wraps hues outside [0, 1]', () => {
         const blue = hsl.toColor(color.create(), [2 / 3, 1, 0.5]);
         for (const turns of [-3, -2, -1, 1, 2, 3]) {

@@ -67,6 +67,11 @@ describe('color', () => {
         expect(color.luminance([1, 0, 0])).toBeGreaterThan(color.luminance([0, 0, 1]));
     });
 
+    it('parses slategray and slategrey as #708090', () => {
+        expect(color.toHexString(color.fromColorInput('slategray')!)).toBe('708090');
+        expect(color.toHexString(color.fromColorInput('slategrey')!)).toBe('708090');
+    });
+
     it('wraps hsl() hues of any number of turns', () => {
         for (const deg of [-480, 600, 960]) {
             const c = color.fromColorInput(`hsl(${deg}, 100%, 50%)`)!;
