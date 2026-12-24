@@ -70,6 +70,16 @@ describe('polygon2', () => {
             expect(polygon2.containsPoint(concave, 4, [10, 2])).toBe(false); // exterior
         });
 
+        it('handles points level with a horizontal edge', () => {
+            const stepped = [5, 5, 1, 2, 0, 0, 3, 1, 4, 1];
+            const reversed = polygon2.reverse([], stepped, 5);
+            for (const polygon of [stepped, reversed]) {
+                expect(polygon2.containsPoint(polygon, 5, [6, 1])).toBe(false); // exterior
+                expect(polygon2.containsPoint(polygon, 5, [2, 1])).toBe(true); // interior
+                expect(polygon2.containsPoint(polygon, 5, [3.5, 1])).toBe(true); // on the edge
+            }
+        });
+
         it('ignores trailing vertices beyond n (scratch buffer)', () => {
             const scratch = [0, 0, 1, 0, 1, 1, 0, 1, 999, 999, -999, -999];
             expect(polygon2.containsPoint(scratch, 4, [0.5, 0.5])).toBe(true);

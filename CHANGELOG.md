@@ -2,6 +2,12 @@
 
 All notable changes to `math` are listed here. Versions follow [semver](https://semver.org); while the version is `0.x`, minor releases can include breaking changes, and those are called out first.
 
+## 0.2.1 - Unreleased
+
+### Fixed
+
+- `polygon2.containsPoint` no longer returns `true` for some outside points that are level with a horizontal edge or a repeated vertex. ([#105](https://github.com/pmndrs/math/pull/105))
+
 ## 0.2.0 - 2026-12-23
 
 ### Breaking
