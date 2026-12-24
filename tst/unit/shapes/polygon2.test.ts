@@ -80,6 +80,28 @@ describe('polygon2', () => {
             }
         });
 
+        it('treats every vertex and edge as inside', () => {
+            for (const point of [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 1],
+                [0.5, 0],
+                [1, 0.5],
+                [0.5, 1],
+                [0, 0.5],
+            ] as const) {
+                expect(polygon2.containsPoint(square, 4, point)).toBe(true);
+            }
+        });
+
+        it('handles a closed ring that repeats its first vertex', () => {
+            const ring = [6, 1, 1, 0, 1, 1, 3, 5, 6, 1];
+            expect(polygon2.containsPoint(ring, 5, [7, 1])).toBe(false); // exterior
+            expect(polygon2.containsPoint(ring, 5, [3, 1])).toBe(true); // interior
+            expect(polygon2.containsPoint(ring, 5, [6, 1])).toBe(true); // on the repeated vertex
+        });
+
         it('ignores trailing vertices beyond n (scratch buffer)', () => {
             const scratch = [0, 0, 1, 0, 1, 1, 0, 1, 999, 999, -999, -999];
             expect(polygon2.containsPoint(scratch, 4, [0.5, 0.5])).toBe(true);
@@ -280,6 +302,12 @@ describe('polygon2', () => {
     });
 
     describe('signedDistance', () => {
+        it('is zero on the boundary, even when the projection rounds', () => {
+            expect(polygon2.signedDistance(square, 4, [0, 0.1])).toBe(0);
+            expect(polygon2.signedDistance(square, 4, [0.5, 1])).toBe(0);
+            expect(polygon2.signedDistance(square, 4, [1, 1])).toBe(0);
+        });
+
         it('is positive outside', () => {
             expect(polygon2.signedDistance(square, 4, [2, 0.5])).toBeCloseTo(1);
         });
