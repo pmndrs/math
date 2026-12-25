@@ -574,6 +574,19 @@ describe('mat4', () => {
         });
     });
 
+    describe('multiply3x3RightTransposed', () => {
+        it('can write to either operand', () => {
+            const a = mat4.fromRotation(mat4.create(), 0.7, [1, 2, 3])!;
+            const b = mat4.fromRotation(mat4.create(), 1.9, [3, -1, 2])!;
+            const expected = mat4.multiply3x3RightTransposed(mat4.create(), a, b);
+
+            const outA = mat4.clone(a);
+            const outB = mat4.clone(b);
+            expect(mat4.multiply3x3RightTransposed(outA, outA, b)).toEqual(expected);
+            expect(mat4.multiply3x3RightTransposed(outB, a, outB)).toEqual(expected);
+        });
+    });
+
     describe('multiplyScalar', () => {
         it('should multiply matrix by scalar', () => {
             const m = mat4.identity(mat4.create());

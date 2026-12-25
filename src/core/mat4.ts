@@ -629,28 +629,29 @@ export function multiply3x3RightTransposed(out: Mat4, a: Const<Mat4>, b: Const<M
     const a21 = a[9];
     const a22 = a[10];
 
-    let bt0 = b[0];
-    let bt1 = b[4];
-    let bt2 = b[8];
-    out[0] = bt0 * a00 + bt1 * a10 + bt2 * a20;
-    out[1] = bt0 * a01 + bt1 * a11 + bt2 * a21;
-    out[2] = bt0 * a02 + bt1 * a12 + bt2 * a22;
+    const b00 = b[0];
+    const b01 = b[1];
+    const b02 = b[2];
+    const b10 = b[4];
+    const b11 = b[5];
+    const b12 = b[6];
+    const b20 = b[8];
+    const b21 = b[9];
+    const b22 = b[10];
+
+    out[0] = b00 * a00 + b10 * a10 + b20 * a20;
+    out[1] = b00 * a01 + b10 * a11 + b20 * a21;
+    out[2] = b00 * a02 + b10 * a12 + b20 * a22;
     out[3] = 0;
 
-    bt0 = b[1];
-    bt1 = b[5];
-    bt2 = b[9];
-    out[4] = bt0 * a00 + bt1 * a10 + bt2 * a20;
-    out[5] = bt0 * a01 + bt1 * a11 + bt2 * a21;
-    out[6] = bt0 * a02 + bt1 * a12 + bt2 * a22;
+    out[4] = b01 * a00 + b11 * a10 + b21 * a20;
+    out[5] = b01 * a01 + b11 * a11 + b21 * a21;
+    out[6] = b01 * a02 + b11 * a12 + b21 * a22;
     out[7] = 0;
 
-    bt0 = b[2];
-    bt1 = b[6];
-    bt2 = b[10];
-    out[8] = bt0 * a00 + bt1 * a10 + bt2 * a20;
-    out[9] = bt0 * a01 + bt1 * a11 + bt2 * a21;
-    out[10] = bt0 * a02 + bt1 * a12 + bt2 * a22;
+    out[8] = b02 * a00 + b12 * a10 + b22 * a20;
+    out[9] = b02 * a01 + b12 * a11 + b22 * a21;
+    out[10] = b02 * a02 + b12 * a12 + b22 * a22;
     out[11] = 0;
 
     out[12] = 0;

@@ -699,6 +699,18 @@ describe('vec3', () => {
             }
         });
 
+        it('can write to its input', () => {
+            for (const v of [
+                [3, 1, 2],
+                [1, 3, 2],
+            ] as Vec3[]) {
+                const out: Vec3 = [...v];
+                vec3.perpendicular(out, out);
+                expect(vec3.length(out)).toBeCloseTo(1);
+                expect(vec3.dot(out, v)).toBeCloseTo(0);
+            }
+        });
+
         it('returns an axis rather than NaN for the zero vector', () => {
             // every direction is perpendicular to the zero vector, so there is nothing to divide by
             const out: Vec3 = [0, 0, 0];

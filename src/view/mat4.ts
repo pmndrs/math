@@ -739,28 +739,29 @@ function multiply3x3RightTransposedAt(
     const a21 = aArray[aOffset + 9];
     const a22 = aArray[aOffset + 10];
 
-    let bt0 = bArray[bOffset];
-    let bt1 = bArray[bOffset + 4];
-    let bt2 = bArray[bOffset + 8];
-    outArray[outOffset] = bt0 * a00 + bt1 * a10 + bt2 * a20;
-    outArray[outOffset + 1] = bt0 * a01 + bt1 * a11 + bt2 * a21;
-    outArray[outOffset + 2] = bt0 * a02 + bt1 * a12 + bt2 * a22;
+    const b00 = bArray[bOffset];
+    const b01 = bArray[bOffset + 1];
+    const b02 = bArray[bOffset + 2];
+    const b10 = bArray[bOffset + 4];
+    const b11 = bArray[bOffset + 5];
+    const b12 = bArray[bOffset + 6];
+    const b20 = bArray[bOffset + 8];
+    const b21 = bArray[bOffset + 9];
+    const b22 = bArray[bOffset + 10];
+
+    outArray[outOffset] = b00 * a00 + b10 * a10 + b20 * a20;
+    outArray[outOffset + 1] = b00 * a01 + b10 * a11 + b20 * a21;
+    outArray[outOffset + 2] = b00 * a02 + b10 * a12 + b20 * a22;
     outArray[outOffset + 3] = 0;
 
-    bt0 = bArray[bOffset + 1];
-    bt1 = bArray[bOffset + 5];
-    bt2 = bArray[bOffset + 9];
-    outArray[outOffset + 4] = bt0 * a00 + bt1 * a10 + bt2 * a20;
-    outArray[outOffset + 5] = bt0 * a01 + bt1 * a11 + bt2 * a21;
-    outArray[outOffset + 6] = bt0 * a02 + bt1 * a12 + bt2 * a22;
+    outArray[outOffset + 4] = b01 * a00 + b11 * a10 + b21 * a20;
+    outArray[outOffset + 5] = b01 * a01 + b11 * a11 + b21 * a21;
+    outArray[outOffset + 6] = b01 * a02 + b11 * a12 + b21 * a22;
     outArray[outOffset + 7] = 0;
 
-    bt0 = bArray[bOffset + 2];
-    bt1 = bArray[bOffset + 6];
-    bt2 = bArray[bOffset + 10];
-    outArray[outOffset + 8] = bt0 * a00 + bt1 * a10 + bt2 * a20;
-    outArray[outOffset + 9] = bt0 * a01 + bt1 * a11 + bt2 * a21;
-    outArray[outOffset + 10] = bt0 * a02 + bt1 * a12 + bt2 * a22;
+    outArray[outOffset + 8] = b02 * a00 + b12 * a10 + b22 * a20;
+    outArray[outOffset + 9] = b02 * a01 + b12 * a11 + b22 * a21;
+    outArray[outOffset + 10] = b02 * a02 + b12 * a12 + b22 * a22;
     outArray[outOffset + 11] = 0;
 
     outArray[outOffset + 12] = 0;
