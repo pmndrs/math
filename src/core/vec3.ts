@@ -452,14 +452,18 @@ export function cross(out: Vec3, a: Const<Vec3>, b: Const<Vec3>): Vec3 {
  * @returns the out vector
  */
 export function perpendicular(out: Vec3, a: Const<Vec3>): Vec3 {
-    if (Math.abs(a[0]) > Math.abs(a[1])) {
-        const len = Math.sqrt(a[0] * a[0] + a[2] * a[2]);
+    const x = a[0];
+    const y = a[1];
+    const z = a[2];
+
+    if (Math.abs(x) > Math.abs(y)) {
+        const len = Math.sqrt(x * x + z * z);
         const invLen = 1.0 / len;
-        out[0] = a[2] * invLen;
+        out[0] = z * invLen;
         out[1] = 0;
-        out[2] = -a[0] * invLen;
+        out[2] = -x * invLen;
     } else {
-        const len = Math.sqrt(a[1] * a[1] + a[2] * a[2]);
+        const len = Math.sqrt(y * y + z * z);
 
         if (len === 0) {
             // the zero vector, the only input that reaches here with no length. every direction is
@@ -472,8 +476,8 @@ export function perpendicular(out: Vec3, a: Const<Vec3>): Vec3 {
 
         const invLen = 1.0 / len;
         out[0] = 0;
-        out[1] = a[2] * invLen;
-        out[2] = -a[1] * invLen;
+        out[1] = z * invLen;
+        out[2] = -y * invLen;
     }
     return out;
 }
