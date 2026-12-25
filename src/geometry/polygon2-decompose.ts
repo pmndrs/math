@@ -358,7 +358,8 @@ function canSeeVisibility(poly: readonly number[], a: number, b: number): boolea
     const dist = sqDist(ax, ay, bx, by);
     for (let i = 0; i < s; i++) {
         const i1 = i + 1 === s ? 0 : i + 1;
-        if (i1 === a || i === a) continue;
+        // Edges at `b` only meet the segment at `b`, where rounding could make them look like a blocker.
+        if (i === a || i1 === a || i === b || i1 === b) continue;
 
         const e0x = poly[i * 2];
         const e0y = poly[i * 2 + 1];
