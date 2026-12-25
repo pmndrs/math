@@ -70,6 +70,20 @@ describe('polygon2 decomposition', () => {
             checkPieces(pieces, 5);
         });
 
+        it('splits a concave polygon with decimal coordinates', () => {
+            const arrow = [0.1, 0.2, 1, 0.4, 0.4, 0.5, 0.3, 1.1];
+            const pieces = decomposePolygon2Quality(arrow, 4);
+            expect(pieces.length).toBe(2);
+            checkPieces(pieces, polygon2.area(arrow, 4));
+        });
+
+        it('splits a polygon with almost collinear vertices', () => {
+            const kite = [0.1, 0.3, 0, 0.2, 1, 0.4, 0.6, 0.8];
+            const pieces = decomposePolygon2Quality(kite, 4);
+            expect(pieces.length).toBe(2);
+            checkPieces(pieces, polygon2.area(kite, 4));
+        });
+
         it('uses no more pieces than the quick decomposition', () => {
             const quick = decomposePolygon2Quick(plus, 12);
             const quality = decomposePolygon2Quality(plus, 12);
