@@ -347,6 +347,8 @@ function canSeeVisibility(poly: readonly number[], a: number, b: number): boolea
 
     const an = a + 1 === s ? 0 : a + 1;
     const ap = a === 0 ? s - 1 : a - 1;
+    // A neighbour of `a` is already joined to it by an edge, so there is nothing to cut.
+    if (b === an || b === ap) return false;
     // Reject `b` if it lies outside the cone at vertex `a`.
     if (
         triArea(poly[an * 2], poly[an * 2 + 1], ax, ay, bx, by) >= 0 &&
