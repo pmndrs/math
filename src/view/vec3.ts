@@ -576,14 +576,18 @@ export function perpendicular(out: View<Vec3>, a: Const<View<Vec3>>): View<Vec3>
     const outOffset = out.offset;
     const aArray = a.array;
     const aOffset = a.offset;
-    if (Math.abs(aArray[aOffset]) > Math.abs(aArray[aOffset + 1])) {
-        const len = Math.sqrt(aArray[aOffset] * aArray[aOffset] + aArray[aOffset + 2] * aArray[aOffset + 2]);
+    const x = aArray[aOffset];
+    const y = aArray[aOffset + 1];
+    const z = aArray[aOffset + 2];
+
+    if (Math.abs(x) > Math.abs(y)) {
+        const len = Math.sqrt(x * x + z * z);
         const invLen = 1.0 / len;
-        outArray[outOffset] = aArray[aOffset + 2] * invLen;
+        outArray[outOffset] = z * invLen;
         outArray[outOffset + 1] = 0;
-        outArray[outOffset + 2] = -aArray[aOffset] * invLen;
+        outArray[outOffset + 2] = -x * invLen;
     } else {
-        const len = Math.sqrt(aArray[aOffset + 1] * aArray[aOffset + 1] + aArray[aOffset + 2] * aArray[aOffset + 2]);
+        const len = Math.sqrt(y * y + z * z);
 
         if (len === 0) {
             // the zero vector, the only input that reaches here with no length. every direction is
@@ -596,8 +600,8 @@ export function perpendicular(out: View<Vec3>, a: Const<View<Vec3>>): View<Vec3>
 
         const invLen = 1.0 / len;
         outArray[outOffset] = 0;
-        outArray[outOffset + 1] = aArray[aOffset + 2] * invLen;
-        outArray[outOffset + 2] = -aArray[aOffset + 1] * invLen;
+        outArray[outOffset + 1] = z * invLen;
+        outArray[outOffset + 2] = -y * invLen;
     }
     return out;
 }
