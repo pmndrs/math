@@ -353,6 +353,9 @@ export function surfaceArea(box: Const<Box3>): number {
  * @returns The scaled Box3
  */
 export function scale(out: Box3, box: Const<Box3>, scale: Const<Vec3>): Box3 {
+    // an empty box stays empty
+    if (box[0] > box[3] || box[1] > box[4] || box[2] > box[5]) return empty(out);
+
     const minX = box[0] * scale[0];
     const maxX = box[3] * scale[0];
     const minY = box[1] * scale[1];
