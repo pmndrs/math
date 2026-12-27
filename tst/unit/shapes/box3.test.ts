@@ -1194,6 +1194,12 @@ describe('box3', () => {
     });
 
     describe('scale', () => {
+        it('should keep an empty box empty', () => {
+            for (const s of [2, -1, 0]) {
+                expect(box3.scale(box3.create(), box3.create(), [s, s, s])).toEqual(box3.create());
+            }
+        });
+
         it('should apply uniform scaling correctly', () => {
             const box: Box3 = [1, 2, 3, 4, 5, 6];
             const scaleVec: Vec3 = [2, 2, 2];

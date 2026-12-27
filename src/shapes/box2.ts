@@ -273,6 +273,11 @@ export function area(box: Const<Box2>): number {
  * @returns The scaled Box2
  */
 export function scale(out: Box2, box: Const<Box2>, scale: Const<Vec2>): Box2 {
+    // an empty box stays empty
+    if (box[0] > box[2] || box[1] > box[3]) {
+        return set(out, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
+    }
+
     const minX = box[0] * scale[0];
     const maxX = box[2] * scale[0];
     const minY = box[1] * scale[1];

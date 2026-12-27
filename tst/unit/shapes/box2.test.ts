@@ -50,6 +50,14 @@ describe('box2', () => {
         });
     });
 
+    describe('scale', () => {
+        it('should keep an empty box empty', () => {
+            for (const s of [2, -1, 0]) {
+                expect(box2.scale(box2.create(), box2.create(), [s, s])).toEqual(box2.create());
+            }
+        });
+    });
+
     describe('containsPoint', () => {
         it('should return true when the point is inside', () => {
             const box: Box2 = [0, 0, 2, 2];
