@@ -43,6 +43,13 @@ describe('circumcircle', () => {
         expect(result).toBe(out);
     });
 
+    it('handles very small triangles', () => {
+        const result = circumcircle(circle.create(), [0, 0], [0.0004, 0], [0, 0.0003]);
+        expect(result.center[0]).toBeCloseTo(0.0002, 10);
+        expect(result.center[1]).toBeCloseTo(0.00015, 10);
+        expect(result.radius).toBeCloseTo(0.00025, 10);
+    });
+
     it('is invariant under translation of the triangle', () => {
         const a: Vec2 = [1, 2];
         const b: Vec2 = [4, 1];

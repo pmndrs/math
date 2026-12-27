@@ -21,9 +21,11 @@ export function circumcircle(out: Circle, a: Const<Vec2>, b: Const<Vec2>, c: Con
     // cross product of the edge vectors (twice the signed triangle area)
     const cp = bx * cy - by * cx;
 
-    if (Math.abs(cp) > EPSILON) {
-        const bSq = bx * bx + by * by;
-        const cSq = cx * cx + cy * cy;
+    const bSq = bx * bx + by * by;
+    const cSq = cx * cx + cy * cy;
+
+    // relative to the edge lengths, so the size of the triangle does not matter
+    if (Math.abs(cp) > EPSILON * Math.sqrt(bSq * cSq)) {
         const d = 0.5 / cp;
 
         // circumcenter relative to `a`
