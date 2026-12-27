@@ -393,6 +393,15 @@ describe('mat4', () => {
             const dotProduct = Math.abs(quat.dot(q, result));
             expect(dotProduct).toBeCloseTo(1, 4);
         });
+
+        it('should ignore non-uniform scale', () => {
+            const q = quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 4);
+            const m = mat4.fromRotationTranslationScale(mat4.create(), q, [0, 0, 0], [2, 1.5, 0.8]);
+
+            const result = mat4.getRotation(quat.create(), m);
+
+            expect(result).toEqual(q.map((v) => expect.closeTo(v, 5)));
+        });
     });
 
     describe('decompose', () => {
@@ -408,6 +417,8 @@ describe('mat4', () => {
             const resultS: Vec3 = [0, 0, 0];
 
             mat4.decompose(resultQ, resultT, resultS, m);
+
+            expect(resultQ).toEqual(originalQ.map((v) => expect.closeTo(v, 5)));
 
             expect(resultT[0]).toBeCloseTo(originalT[0]);
             expect(resultT[1]).toBeCloseTo(originalT[1]);

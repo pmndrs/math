@@ -240,13 +240,13 @@ function fromMat4At(
         );
 
     const sm11 = aArray[aOffset] * is1;
-    const sm12 = aArray[aOffset + 1] * is2;
-    const sm13 = aArray[aOffset + 2] * is3;
-    const sm21 = aArray[aOffset + 4] * is1;
+    const sm12 = aArray[aOffset + 1] * is1;
+    const sm13 = aArray[aOffset + 2] * is1;
+    const sm21 = aArray[aOffset + 4] * is2;
     const sm22 = aArray[aOffset + 5] * is2;
-    const sm23 = aArray[aOffset + 6] * is3;
-    const sm31 = aArray[aOffset + 8] * is1;
-    const sm32 = aArray[aOffset + 9] * is2;
+    const sm23 = aArray[aOffset + 6] * is2;
+    const sm31 = aArray[aOffset + 8] * is3;
+    const sm32 = aArray[aOffset + 9] * is3;
     const sm33 = aArray[aOffset + 10] * is3;
 
     const trace = sm11 + sm22 + sm33;

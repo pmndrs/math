@@ -1412,13 +1412,13 @@ export function getRotation(out: Quat, mat: Const<Mat4>): Quat {
     const is3 = 1 / _getRotation_scaling[2];
 
     const sm11 = mat[0] * is1;
-    const sm12 = mat[1] * is2;
-    const sm13 = mat[2] * is3;
-    const sm21 = mat[4] * is1;
+    const sm12 = mat[1] * is1;
+    const sm13 = mat[2] * is1;
+    const sm21 = mat[4] * is2;
     const sm22 = mat[5] * is2;
-    const sm23 = mat[6] * is3;
-    const sm31 = mat[8] * is1;
-    const sm32 = mat[9] * is2;
+    const sm23 = mat[6] * is2;
+    const sm31 = mat[8] * is3;
+    const sm32 = mat[9] * is3;
     const sm33 = mat[10] * is3;
 
     const trace = sm11 + sm22 + sm33;
@@ -1486,13 +1486,13 @@ export function decompose(out_r: Quat, out_t: Vec3, out_s: Vec3, mat: Const<Mat4
     const is3 = 1 / out_s[2];
 
     const sm11 = m11 * is1;
-    const sm12 = m12 * is2;
-    const sm13 = m13 * is3;
-    const sm21 = m21 * is1;
+    const sm12 = m12 * is1;
+    const sm13 = m13 * is1;
+    const sm21 = m21 * is2;
     const sm22 = m22 * is2;
-    const sm23 = m23 * is3;
-    const sm31 = m31 * is1;
-    const sm32 = m32 * is2;
+    const sm23 = m23 * is2;
+    const sm31 = m31 * is3;
+    const sm32 = m32 * is3;
     const sm33 = m33 * is3;
 
     const trace = sm11 + sm22 + sm33;
