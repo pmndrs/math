@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Mat4, Vec3 } from '../../../src';
-import { mat4, quat, vec3 } from '../../../src';
+import { mat4, quat, vec3, vec4 } from '../../../src';
 
 describe('mat4', () => {
     describe('create', () => {
@@ -393,6 +393,13 @@ describe('mat4', () => {
             const dotProduct = Math.abs(quat.dot(q, result));
             expect(dotProduct).toBeCloseTo(1, 4);
         });
+
+        it('should ignore a non-uniform scale', () => {
+            const q = quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 2);
+            const m = mat4.fromRotationTranslationScale(mat4.create(), q, [0, 0, 0], [1, 2, 3]);
+
+            expect(vec4.equals(mat4.getRotation(quat.create(), m), q)).toBe(true);
+        });
     });
 
     describe('decompose', () => {
@@ -408,6 +415,8 @@ describe('mat4', () => {
             const resultS: Vec3 = [0, 0, 0];
 
             mat4.decompose(resultQ, resultT, resultS, m);
+
+            expect(vec4.equals(resultQ, originalQ)).toBe(true);
 
             expect(resultT[0]).toBeCloseTo(originalT[0]);
             expect(resultT[1]).toBeCloseTo(originalT[1]);

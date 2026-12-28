@@ -1682,13 +1682,13 @@ function getRotationAt(
     const is3 = 1 / _getRotation_scalingArray[_getRotation_scalingOffset + 2];
 
     const sm11 = matArray[matOffset] * is1;
-    const sm12 = matArray[matOffset + 1] * is2;
-    const sm13 = matArray[matOffset + 2] * is3;
-    const sm21 = matArray[matOffset + 4] * is1;
+    const sm12 = matArray[matOffset + 1] * is1;
+    const sm13 = matArray[matOffset + 2] * is1;
+    const sm21 = matArray[matOffset + 4] * is2;
     const sm22 = matArray[matOffset + 5] * is2;
-    const sm23 = matArray[matOffset + 6] * is3;
-    const sm31 = matArray[matOffset + 8] * is1;
-    const sm32 = matArray[matOffset + 9] * is2;
+    const sm23 = matArray[matOffset + 6] * is2;
+    const sm31 = matArray[matOffset + 8] * is3;
+    const sm32 = matArray[matOffset + 9] * is3;
     const sm33 = matArray[matOffset + 10] * is3;
 
     const trace = sm11 + sm22 + sm33;
@@ -1784,13 +1784,13 @@ function decomposeAt(
     const is3 = 1 / out_sArray[out_sOffset + 2];
 
     const sm11 = m11 * is1;
-    const sm12 = m12 * is2;
-    const sm13 = m13 * is3;
-    const sm21 = m21 * is1;
+    const sm12 = m12 * is1;
+    const sm13 = m13 * is1;
+    const sm21 = m21 * is2;
     const sm22 = m22 * is2;
-    const sm23 = m23 * is3;
-    const sm31 = m31 * is1;
-    const sm32 = m32 * is2;
+    const sm23 = m23 * is2;
+    const sm31 = m31 * is3;
+    const sm32 = m32 * is3;
     const sm33 = m33 * is3;
 
     const trace = sm11 + sm22 + sm33;

@@ -179,13 +179,13 @@ export function fromMat4(out: Quat2, a: Const<Mat4>): Quat2 {
     const is3 = 1 / Math.sqrt(a[8] * a[8] + a[9] * a[9] + a[10] * a[10]);
 
     const sm11 = a[0] * is1;
-    const sm12 = a[1] * is2;
-    const sm13 = a[2] * is3;
-    const sm21 = a[4] * is1;
+    const sm12 = a[1] * is1;
+    const sm13 = a[2] * is1;
+    const sm21 = a[4] * is2;
     const sm22 = a[5] * is2;
-    const sm23 = a[6] * is3;
-    const sm31 = a[8] * is1;
-    const sm32 = a[9] * is2;
+    const sm23 = a[6] * is2;
+    const sm31 = a[8] * is3;
+    const sm32 = a[9] * is3;
     const sm33 = a[10] * is3;
 
     const trace = sm11 + sm22 + sm33;

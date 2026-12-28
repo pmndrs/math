@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Quat, Quat2, Vec3 } from '../../../src';
-import { mat4, quat, quat2 } from '../../../src';
+import { mat4, quat, quat2, vec4 } from '../../../src';
 
 describe('quat2', () => {
     describe('create', () => {
@@ -168,6 +168,14 @@ describe('quat2', () => {
             expect(result[1]).toBeCloseTo(0);
             expect(result[2]).toBeCloseTo(Math.sin(Math.PI / 4));
             expect(result[3]).toBeCloseTo(Math.cos(Math.PI / 4));
+        });
+
+        it('should ignore a non-uniform scale', () => {
+            const q = quat.setAxisAngle(quat.create(), [0, 0, 1], Math.PI / 2);
+            const matrix = mat4.fromRotationTranslationScale(mat4.create(), q, [0, 0, 0], [1, 2, 3]);
+
+            const result = quat2.fromMat4(quat2.create(), matrix);
+            expect(vec4.equals(quat2.getReal(quat.create(), result), q)).toBe(true);
         });
     });
 
