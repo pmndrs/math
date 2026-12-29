@@ -127,25 +127,8 @@ export function inSphere(out: Vec3, random: RandomGenerator): Vec3 {
  * @returns out
  */
 export function vec4(out: Vec4, random: RandomGenerator): Vec4 {
-    // Marsaglia, George. Choosing a Point from the Surface of a
-    // Sphere. Ann. Math. Statist. 43 (1972), no. 2, 645--646.
-    // http://projecteuclid.org/euclid.aoms/1177692644;
-    let rand = random();
-    const v1 = rand * 2 - 1;
-    const v2 = (4 * random() - 2) * Math.sqrt(rand * -rand + rand);
-    const s1 = v1 * v1 + v2 * v2;
-
-    rand = random();
-    const v3 = rand * 2 - 1;
-    const v4 = (4 * random() - 2) * Math.sqrt(rand * -rand + rand);
-    const s2 = v3 * v3 + v4 * v4;
-
-    const d = Math.sqrt((1 - s1) / s2);
-    out[0] = v1;
-    out[1] = v2;
-    out[2] = v3 * d;
-    out[3] = v4 * d;
-    return out;
+    // a uniform random unit quaternion is also a uniform random direction in 4D
+    return quat(out, random);
 }
 
 /**
