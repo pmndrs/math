@@ -58,6 +58,19 @@ describe('random', () => {
             expect(length(out)).toBeCloseTo(1, 6);
         });
 
+        it('vec4 should be uniform on the unit sphere in 4D', () => {
+            const next = sampler();
+            const out: Vec4 = [0, 0, 0, 0];
+            const n = 4000;
+            const squares = [0, 0, 0, 0];
+            for (let i = 0; i < n; i++) {
+                random.vec4(out, next);
+                for (let j = 0; j < 4; j++) squares[j] += out[j] * out[j];
+            }
+            // the squares add up to 1, so each has a mean of 1/4 by symmetry
+            for (const sum of squares) expect(sum / n).toBeCloseTo(0.25, 1);
+        });
+
         it('quat should write a unit-length quaternion into out', () => {
             const out: Quat = [0, 0, 0, 0];
             random.quat(out, sampler());
