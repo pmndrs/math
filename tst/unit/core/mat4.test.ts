@@ -692,6 +692,29 @@ describe('mat4', () => {
             expect(vec3.transformMat4(point, [0, 0, -1e9], projection)[2]).toBeCloseTo(0, 8);
         });
 
+        it('keeps asymmetric projections finite with an infinite far plane', () => {
+            const fov = { leftDegrees: 45, rightDegrees: 30, upDegrees: 30, downDegrees: 45 };
+            const near = 0.1;
+            const edge = near * Math.tan(Math.PI / 6);
+            const point: Vec3 = [0, 0, 0];
+
+            for (const [frustum, fromFov, nearDepth] of [
+                [mat4.frustumNO, mat4.perspectiveFromFieldOfViewNO, -1],
+                [mat4.frustumZO, mat4.perspectiveFromFieldOfViewZO, 0],
+            ] as const) {
+                for (const projection of [
+                    frustum(mat4.create(), -near, edge, -near, edge, near, Infinity),
+                    fromFov(mat4.create(), fov, near, Infinity),
+                ]) {
+                    vec3.transformMat4(point, [edge, edge, -near], projection);
+                    expect(point[0]).toBeCloseTo(1);
+                    expect(point[1]).toBeCloseTo(1);
+                    expect(point[2]).toBeCloseTo(nearDepth);
+                    expect(vec3.transformMat4(point, [0, 0, -1e9], projection)[2]).toBeCloseTo(1, 8);
+                }
+            }
+        });
+
         it('orthoZO should create zero-to-one depth range orthographic', () => {
             const result = mat4.create();
             mat4.orthoZO(result, -1, 1, -1, 1, 0.1, 100);
