@@ -1726,7 +1726,7 @@ export function fromQuat(out: Mat4, q: Const<Quat>): Mat4 {
  * @param bottom Bottom bound of the frustum
  * @param top Top bound of the frustum
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function frustumNO(out: Mat4, left: number, right: number, bottom: number, top: number, near: number, far: number): Mat4 {
@@ -1743,11 +1743,11 @@ export function frustumNO(out: Mat4, left: number, right: number, bottom: number
     out[7] = 0;
     out[8] = (right + left) * rl;
     out[9] = (top + bottom) * tb;
-    out[10] = (far + near) * nf;
+    out[10] = far === Number.POSITIVE_INFINITY ? -1 : (far + near) * nf;
     out[11] = -1;
     out[12] = 0;
     out[13] = 0;
-    out[14] = far * near * 2 * nf;
+    out[14] = far === Number.POSITIVE_INFINITY ? -2 * near : far * near * 2 * nf;
     out[15] = 0;
     return out;
 }
@@ -1763,7 +1763,7 @@ export function frustumNO(out: Mat4, left: number, right: number, bottom: number
  * @param bottom Bottom bound of the frustum
  * @param top Top bound of the frustum
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function frustumZO(out: Mat4, left: number, right: number, bottom: number, top: number, near: number, far: number): Mat4 {
@@ -1780,11 +1780,11 @@ export function frustumZO(out: Mat4, left: number, right: number, bottom: number
     out[7] = 0;
     out[8] = (right + left) * rl;
     out[9] = (top + bottom) * tb;
-    out[10] = far * nf;
+    out[10] = far === Number.POSITIVE_INFINITY ? -1 : far * nf;
     out[11] = -1;
     out[12] = 0;
     out[13] = 0;
-    out[14] = far * near * nf;
+    out[14] = far === Number.POSITIVE_INFINITY ? -near : far * near * nf;
     out[15] = 0;
     return out;
 }
@@ -1922,7 +1922,7 @@ export function perspectiveReverseZ(out: Mat4, fovy: number, aspect: number, nea
  * @param out mat4 frustum matrix will be written into
  * @param fov Object containing the following values: upDegrees, downDegrees, leftDegrees, rightDegrees
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function perspectiveFromFieldOfViewNO(
@@ -1949,11 +1949,11 @@ export function perspectiveFromFieldOfViewNO(
     out[7] = 0.0;
     out[8] = -((leftTan - rightTan) * xScale * 0.5);
     out[9] = (upTan - downTan) * yScale * 0.5;
-    out[10] = (far + near) * nf;
+    out[10] = far === Number.POSITIVE_INFINITY ? -1 : (far + near) * nf;
     out[11] = -1.0;
     out[12] = 0.0;
     out[13] = 0.0;
-    out[14] = 2.0 * far * near * nf;
+    out[14] = far === Number.POSITIVE_INFINITY ? -2 * near : 2.0 * far * near * nf;
     out[15] = 0.0;
     return out;
 }
@@ -1968,7 +1968,7 @@ export function perspectiveFromFieldOfViewNO(
  * @param out mat4 frustum matrix will be written into
  * @param fov Object containing the following values: upDegrees, downDegrees, leftDegrees, rightDegrees
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function perspectiveFromFieldOfViewZO(
@@ -1994,11 +1994,11 @@ export function perspectiveFromFieldOfViewZO(
     out[7] = 0.0;
     out[8] = -((leftTan - rightTan) * xScale * 0.5);
     out[9] = (upTan - downTan) * yScale * 0.5;
-    out[10] = far / (near - far);
+    out[10] = far === Number.POSITIVE_INFINITY ? -1 : far / (near - far);
     out[11] = -1.0;
     out[12] = 0.0;
     out[13] = 0.0;
-    out[14] = (far * near) / (near - far);
+    out[14] = far === Number.POSITIVE_INFINITY ? -near : (far * near) / (near - far);
     out[15] = 0.0;
     return out;
 }

@@ -2090,7 +2090,7 @@ export function fromQuat(out: View<Mat4>, q: Const<View<Quat>>): View<Mat4> {
  * @param bottom Bottom bound of the frustum
  * @param top Top bound of the frustum
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function frustumNO(
@@ -2117,11 +2117,11 @@ export function frustumNO(
     outArray[outOffset + 7] = 0;
     outArray[outOffset + 8] = (right + left) * rl;
     outArray[outOffset + 9] = (top + bottom) * tb;
-    outArray[outOffset + 10] = (far + near) * nf;
+    outArray[outOffset + 10] = far === Number.POSITIVE_INFINITY ? -1 : (far + near) * nf;
     outArray[outOffset + 11] = -1;
     outArray[outOffset + 12] = 0;
     outArray[outOffset + 13] = 0;
-    outArray[outOffset + 14] = far * near * 2 * nf;
+    outArray[outOffset + 14] = far === Number.POSITIVE_INFINITY ? -2 * near : far * near * 2 * nf;
     outArray[outOffset + 15] = 0;
     return out;
 }
@@ -2137,7 +2137,7 @@ export function frustumNO(
  * @param bottom Bottom bound of the frustum
  * @param top Top bound of the frustum
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function frustumZO(
@@ -2164,11 +2164,11 @@ export function frustumZO(
     outArray[outOffset + 7] = 0;
     outArray[outOffset + 8] = (right + left) * rl;
     outArray[outOffset + 9] = (top + bottom) * tb;
-    outArray[outOffset + 10] = far * nf;
+    outArray[outOffset + 10] = far === Number.POSITIVE_INFINITY ? -1 : far * nf;
     outArray[outOffset + 11] = -1;
     outArray[outOffset + 12] = 0;
     outArray[outOffset + 13] = 0;
-    outArray[outOffset + 14] = far * near * nf;
+    outArray[outOffset + 14] = far === Number.POSITIVE_INFINITY ? -near : far * near * nf;
     outArray[outOffset + 15] = 0;
     return out;
 }
@@ -2312,7 +2312,7 @@ export function perspectiveReverseZ(out: View<Mat4>, fovy: number, aspect: numbe
  * @param out mat4 frustum matrix will be written into
  * @param fov Object containing the following values: upDegrees, downDegrees, leftDegrees, rightDegrees
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function perspectiveFromFieldOfViewNO(
@@ -2341,11 +2341,11 @@ export function perspectiveFromFieldOfViewNO(
     outArray[outOffset + 7] = 0.0;
     outArray[outOffset + 8] = -((leftTan - rightTan) * xScale * 0.5);
     outArray[outOffset + 9] = (upTan - downTan) * yScale * 0.5;
-    outArray[outOffset + 10] = (far + near) * nf;
+    outArray[outOffset + 10] = far === Number.POSITIVE_INFINITY ? -1 : (far + near) * nf;
     outArray[outOffset + 11] = -1.0;
     outArray[outOffset + 12] = 0.0;
     outArray[outOffset + 13] = 0.0;
-    outArray[outOffset + 14] = 2.0 * far * near * nf;
+    outArray[outOffset + 14] = far === Number.POSITIVE_INFINITY ? -2 * near : 2.0 * far * near * nf;
     outArray[outOffset + 15] = 0.0;
     return out;
 }
@@ -2360,7 +2360,7 @@ export function perspectiveFromFieldOfViewNO(
  * @param out mat4 frustum matrix will be written into
  * @param fov Object containing the following values: upDegrees, downDegrees, leftDegrees, rightDegrees
  * @param near Near bound of the frustum
- * @param far Far bound of the frustum
+ * @param far Far bound of the frustum, can be Infinity
  * @returns out
  */
 export function perspectiveFromFieldOfViewZO(
@@ -2388,11 +2388,11 @@ export function perspectiveFromFieldOfViewZO(
     outArray[outOffset + 7] = 0.0;
     outArray[outOffset + 8] = -((leftTan - rightTan) * xScale * 0.5);
     outArray[outOffset + 9] = (upTan - downTan) * yScale * 0.5;
-    outArray[outOffset + 10] = far / (near - far);
+    outArray[outOffset + 10] = far === Number.POSITIVE_INFINITY ? -1 : far / (near - far);
     outArray[outOffset + 11] = -1.0;
     outArray[outOffset + 12] = 0.0;
     outArray[outOffset + 13] = 0.0;
-    outArray[outOffset + 14] = (far * near) / (near - far);
+    outArray[outOffset + 14] = far === Number.POSITIVE_INFINITY ? -near : (far * near) / (near - far);
     outArray[outOffset + 15] = 0.0;
     return out;
 }
